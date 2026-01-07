@@ -1,8 +1,10 @@
 /*
- * added queueing for Enable/Disable all checkboxes
- * need to now simulate a "Run" button, no need to connect to Visual Studio just yet
+ * remove attributes from "Root Document" to "Action" (unnecessary) --> done
+ * add queueing for Enable/Disable all checkboxes --> done
+ * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet
  * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs
  * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2)
+ * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process
  */
 
 using System.Xml.Linq; //for editing XML file
