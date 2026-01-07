@@ -1,0 +1,148 @@
+/*
+ * added queueing for Enable/Disable all checkboxes
+ * need to now simulate a "Run" button, no need to connect to Visual Studio just yet
+ * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs
+ * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2)
+ */
+
+using System.Xml.Linq; //for editing XML file
+
+namespace XMLInterface;
+
+record StepData( //data for each step, matches to XML file
+    string StepName,
+    bool Enabled
+    /*
+    string RootDocument,
+    string Workflow,
+    string State,
+    string Action
+    */
+);
+
+record SetEnabledRequest(bool Enabled); //allows for PUT request
+
+public class Program
+{
+    private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox)
+
+    public static void Main(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
+
+        //services to assist swagger (dev only)
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
+
+        var app = builder.Build(); //building the app
+
+        //swagger usage (dev only)
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI(c =>
+            {
+                //sample endpoint for swagger to display, not important for end user
+                c.SwaggerEndpoint("/swagger/v1/swagger.json", "XMLInterface v1");
+            });
+        }
+
+        app.UseHttpsRedirection(); //changes HTTP to HTTPS requests
+        app.UseDefaultFiles(); //using index.html
+        app.UseStaticFiles(); //use wwwroot folder
+
+        //GET endpoint for reading steps from App.config
+        app.MapGet("/api/config/steps", () =>
+        {
+            var configPath = GetTerraAppConfigPath(); //helper function used to obtain App.config location
+
+            if (!File.Exists(configPath)) //error check
+                return Results.Problem($"Config file not found at: {configPath}");
+
+            var doc = XDocument.Load(configPath); //loading App.config
+
+            var stepsElement = doc.Descendants("steps").FirstOrDefault(); //searching for "steps" within App.config
+            if (stepsElement is null) //error check
+                return Results.Problem("Could not find any <steps> elements in App.config.");
+
+            //<steps> tag found, now extract information from each <add> child
+            var steps = stepsElement.Elements("add")
+                .Select(x => new StepData( //create a list of StepData containing all attributes of each step
+                    StepName: (string?)x.Attribute("stepName") ?? "",
+                    Enabled: string.Equals((string?)x.Attribute("enabled"), "true", StringComparison.OrdinalIgnoreCase)
+                    /*
+                    RootDocument: (string?)x.Attribute("rootDocument") ?? "",
+                    Workflow: (string?)x.Attribute("workflow") ?? "",
+                    State: (string?)x.Attribute("state") ?? "",
+                    Action: (string?)x.Attribute("action") ?? ""
+                    */
+                ))
+                .Where(s => !string.IsNullOrWhiteSpace(s.StepName)) //filter out entries with no step name
+                .ToList(); //create the list
+
+            //return JSON
+            return Results.Ok(new
+            {
+                configPath, //App.config location
+                count = steps.Count, //number of steps
+                steps //list of all steps
+            });
+        })
+        .WithName("GetConfigSteps"); //naming the endpoint
+
+        //PUT endpoint for switching "enabled" flag on and off
+        app.MapPut("/api/config/steps/{stepName}", (string stepName, SetEnabledRequest body) =>
+        {
+            var configPath = GetTerraAppConfigPath(); //helper function used to obtain App.config location
+
+            if (!File.Exists(configPath)) //error check
+                return Results.Problem($"Config file not found at: {configPath}");
+
+            lock (_appConfigLock)
+            {
+
+                var doc = XDocument.Load(configPath); //loading App.config
+
+                var stepsElement = doc.Descendants("steps").FirstOrDefault(); //searching for "steps" within App.config
+                if (stepsElement is null) //error check
+                    return Results.Problem("Could not find <steps> element in App.config.");
+
+                var add = stepsElement.Elements("add") //find matching <add> element (step) to stepName from PUT request
+                    .FirstOrDefault(x => string.Equals((string?)x.Attribute("stepName"), stepName, StringComparison.OrdinalIgnoreCase));
+
+                if (add is null) //error check if no matching step is found
+                    return Results.NotFound($"No step found with stepName='{stepName}'.");
+
+                add.SetAttributeValue("enabled", body.Enabled ? "true" : "false"); //change flag value
+                doc.Save(configPath); //save new App.config
+
+            }
+
+            //return JSON
+            return Results.Ok(new
+            {
+                stepName, //name of current step being altered
+                enabled = body.Enabled, //new value for "enabled" attribute
+            });
+        })
+        .WithName("SetStepEnabled"); //naming the endpoint
+
+        app.Run(); //starting web server
+    }
+
+    //helper function for getting App.config location for any user
+    private static string GetTerraAppConfigPath()
+    {
+        //varies for each user, returns "C:\Users\[CurrentUser]"
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        return Path.Combine(
+            userProfile,
+            "Documents",
+            "SourceControl_gabe",
+            "Terra.DataConversion",
+            "CED.DataConversion",
+            "App.config"
+        );
+    }
+}

@@ -1,0 +1,242 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>App.config Step Toggle</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 16px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+
+        th {
+            background: #f2f2f2;
+            text-align: left;
+        }
+
+        .status {
+            margin: 10px 0;
+            padding: 8px;
+            background: #f8f8f8;
+            border: 1px solid #ddd;
+        }
+
+        .error {
+            color: #b00020;
+        }
+    </style>
+</head>
+<body>
+    <h1>App.config Step Toggle</h1>
+    <label>
+        <input type="checkbox" id="toggleAll" />
+        <strong>Enable / Disable All steps</strong>
+    </label>
+    <div id="status" class="status">Loading...</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Enabled</th>
+                <th>Step Name</th>
+                <!--<th>Root Document</th>
+                <th>Workflow</th>
+                <th>State</th>
+                <th>Action</th>-->
+            </tr>
+        </thead>
+        <tbody id="stepsBody"></tbody>
+    </table>
+
+    <script>
+        //helper function for status messages
+        function setStatus(msg, isError) {
+            var el = document.getElementById("status");
+            el.className = "status" + (isError ? " error" : "");
+            el.innerHTML = msg;
+        }
+
+        //helper function for HTTP requests
+        function httpRequest(method, url, body, onSuccess, onError) {
+            var xhr = new XMLHttpRequest();
+            xhr.open(method, url, true);
+            xhr.setRequestHeader("Content-Type", "application/json"); //tell server we are using JSON format
+
+            xhr.onreadystatechange = function () { //called when request state changes
+                if (xhr.readyState !== 4) return; //request must be "done"
+                if (xhr.status >= 200 && xhr.status < 300) { //success range
+                    onSuccess(xhr.responseText);
+                } else {
+                    onError(xhr.status, xhr.responseText);
+                }
+            };
+
+            xhr.send(body ? body : null);
+        }
+
+        var bulkInProgress = false;
+        //var pendingUpdates = 0;
+
+        //main function to fetch steps and render table to user
+        function loadSteps() {
+            setStatus("Loading steps...", false);
+
+            httpRequest("GET", "/api/config/steps", null, function (text) { //calling GET endpoint
+                var data = JSON.parse(text);
+
+                setStatus("Loaded " + data.count + " steps from: " + data.configPath, false); //show user number of steps and origin
+
+                var tbody = document.getElementById("stepsBody");
+                tbody.innerHTML = "";
+
+                for (var i = 0; i < data.steps.length; i++) {
+                    (function (step) {
+                        var tr = document.createElement("tr");
+
+                        var tdChk = document.createElement("td");
+                        var chk = document.createElement("input");
+                        chk.type = "checkbox";
+                        chk.checked = step.enabled === true;
+                        chk.dataset.stepName = step.stepName;
+
+                        chk.onclick = function () {
+                            var desired = chk.checked;
+
+                            setStatus("Updating " + step.stepName + " => " + desired + "...", false);
+
+                            httpRequest(
+                                "PUT",
+                                "/api/config/steps/" + encodeURIComponent(step.stepName),
+                                JSON.stringify({ enabled: desired }),
+                                function () {
+                                    if (!bulkInProgress) {
+                                        setStatus("Updated " + step.stepName + " => " + desired, false);
+                                    }
+                                    updateToggleAllState();
+                                },
+                                function (code, resp) {
+                                    chk.checked = !desired;
+                                    setStatus("ERROR updating " + step.stepName + " (" + code + "): " + resp, true);
+                                }
+                            );
+                        };
+
+                        tdChk.appendChild(chk);
+                        tr.appendChild(tdChk);
+
+                        function td(text) {
+                            var cell = document.createElement("td");
+                            cell.appendChild(document.createTextNode(text || ""));
+                            return cell;
+                        }
+
+                        tr.appendChild(td(step.stepName));
+                        /*
+                        tr.appendChild(td(step.rootDocument));
+                        tr.appendChild(td(step.workflow));
+                        tr.appendChild(td(step.state));
+                        tr.appendChild(td(step.action));
+                        */
+
+                        tbody.appendChild(tr);
+                    })(data.steps[i]);
+                }
+
+                updateToggleAllState();
+
+            }, function (code, resp) {
+                setStatus("ERROR loading steps (" + code + "): " + resp, true);
+            });
+        }
+
+        function updateToggleAllState() {
+            var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
+            var toggleAll = document.getElementById("toggleAll");
+
+            var allChecked = true;
+            for (var i = 0; i < all.length; i++) {
+                if (!all[i].checked) {
+                    allChecked = false;
+                    break;
+                }
+            }
+
+            toggleAll.checked = allChecked;
+        }
+
+        function toggleAllSteps(desired) {
+            if (bulkInProgress) return;
+
+            bulkInProgress = true;
+
+            var toggleAll = document.getElementById("toggleAll");
+            toggleAll.disabled = true;
+
+            var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
+
+            var toChange = [];
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].checked !== desired) {
+                    toChange.push(all[i]);
+                }
+            }
+
+            if (toChange.length === 0) {
+                bulkInProgress = false;
+                toggleAll.disabled = false;
+                setStatus("No changes needed.", false);
+                return;
+            }
+
+            setStatus("Applying changes to " + toChange.length + " steps...", false);
+
+            function runNext(index) {
+                if (index >= toChange.length) {
+                    bulkInProgress = false;
+                    toggleAll.disabled = false;
+                    updateToggleAllState();
+                    setStatus("Bulk update complete.", false);
+                    return;
+                }
+
+                var chk = toChange[index];
+                var stepName = chk.dataset.stepName;
+
+                chk.checked = desired;
+
+                httpRequest(
+                    "PUT",
+                    "/api/config/steps/" + encodeURIComponent(stepName),
+                    JSON.stringify({ enabled: desired }),
+                    function () {
+                        runNext(index + 1);
+                    },
+                    function (code, resp) {
+                        chk.checked = !desired;
+                        bulkInProgress = false;
+                        toggleAll.disabled = false;
+                        setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true);
+                    }
+                );
+            }
+
+            runNext(0);
+        }
+
+        document.getElementById("toggleAll").onclick = function () {
+            toggleAllSteps(this.checked);
+        };
+        loadSteps();
+    </script>
+</body>
+</html>
