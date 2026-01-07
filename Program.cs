@@ -2,15 +2,23 @@
  * remove attributes from "Root Document" to "Action" (unnecessary) --> done
  * add queueing for Enable/Disable all checkboxes --> done
  * 
- * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet
- * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs
+ * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet --> done
+ * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs --> done
  * 
  * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2)
  *  move duration column to after status in both query displays
  *  remove jobID column in second query (unnecessary)
+ *  current table on webpage is going to combine with query 2, query 1 will be above it
+ *  
  *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
  *  
  * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process
+ * 
+ * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+ * 
+ * no horizontal scrolling in final webpage
+ * 
+ * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly
  */
 
 using System.Xml.Linq; //for editing XML file

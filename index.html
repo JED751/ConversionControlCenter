@@ -34,10 +34,24 @@
         .error {
             color: #b00020;
         }
+
+        #runBtn {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+        #runBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
     </style>
 </head>
 <body>
-    <h1>App.config Step Toggle</h1>
+    <div id="headerRow">
+        <h1 style="display:inline; margin-right:12px;">App.config Step Toggle</h1>
+        <button id="runBtn" type="button">Run</button>
+        <span id="runState" style="margin-left:10px;"></span>
+    </div>
     <label>
         <input type="checkbox" id="toggleAll" />
         <strong>Enable / Disable All steps</strong>
@@ -84,8 +98,29 @@
             xhr.send(body ? body : null);
         }
 
-        var bulkInProgress = false;
-        //var pendingUpdates = 0;
+        var bulkInProgress = false; //for queueing PUT requests
+        var isRunning = false; //for job running state
+
+        //helper function to lock UI while job runs
+        function setUiLocked(locked) {
+
+            //lock/unlock all step checkboxes
+            var stepChecks = document.querySelectorAll("#stepsBody input[type=checkbox]");
+            for (var i = 0; i < stepChecks.length; i++) {
+                stepChecks[i].disabled = locked;
+            }
+
+            //lock/unlock master toggle
+            document.getElementById("toggleAll").disabled = locked;
+
+            //lock/unlock Run button text/state
+            var btn = document.getElementById("runBtn");
+            btn.innerHTML = locked ? "Running..." : "Run";
+            btn.disabled = locked; //locking button now showing "Running..."
+
+            var state = document.getElementById("runState");
+            state.innerHTML = locked ? "<strong>RUNNING</strong> (UI locked)" : "";
+        }
 
         //main function to fetch steps and render table to user
         function loadSteps() {
@@ -110,6 +145,12 @@
                         chk.dataset.stepName = step.stepName;
 
                         chk.onclick = function () {
+
+                            if (isRunning) {
+                                chk.checked = !chk.checked;
+                                return;
+                            }
+
                             var desired = chk.checked;
 
                             setStatus("Updating " + step.stepName + " => " + desired + "...", false);
@@ -175,6 +216,8 @@
         }
 
         function toggleAllSteps(desired) {
+
+            if (isRunning) return;
             if (bulkInProgress) return;
 
             bulkInProgress = true;
@@ -193,7 +236,7 @@
 
             if (toChange.length === 0) {
                 bulkInProgress = false;
-                toggleAll.disabled = false;
+                toggleAll.disabled = isRunning;
                 setStatus("No changes needed.", false);
                 return;
             }
@@ -203,7 +246,7 @@
             function runNext(index) {
                 if (index >= toChange.length) {
                     bulkInProgress = false;
-                    toggleAll.disabled = false;
+                    toggleAll.disabled = isRunning;
                     updateToggleAllState();
                     setStatus("Bulk update complete.", false);
                     return;
@@ -224,7 +267,7 @@
                     function (code, resp) {
                         chk.checked = !desired;
                         bulkInProgress = false;
-                        toggleAll.disabled = false;
+                        toggleAll.disabled = isRunning;
                         setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true);
                     }
                 );
@@ -236,6 +279,22 @@
         document.getElementById("toggleAll").onclick = function () {
             toggleAllSteps(this.checked);
         };
+
+        document.getElementById("runBtn").onclick = function () {
+            if (isRunning) return; //already running
+
+            isRunning = true;
+            setStatus("Run clicked. (Stub) UI locked while running.", false);
+            setUiLocked(true);
+
+            //simulating a Run for 10 seconds (temporarily)
+            window.setTimeout(function () {
+                isRunning = false;
+                setUiLocked(false);
+                setStatus("Run finished. (Stub) UI unlocked.", false);
+            }, 10000);
+        };
+
         loadSteps();
     </script>
 </body>
