@@ -40,10 +40,10 @@
             cursor: pointer;
         }
 
-        #runBtn:disabled {
-            cursor: not-allowed;
-            opacity: 0.6;
-        }
+            #runBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
     </style>
 </head>
 <body>
@@ -52,6 +52,23 @@
         <button id="runBtn" type="button">Run</button>
         <span id="runState" style="margin-left:10px;"></span>
     </div>
+    <h2>Conversion Job Summary</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Conversion Job Id</th>
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Executed By</th>
+                <th>Exception Errors</th>
+                <th>Validation Errors</th>
+            </tr>
+        </thead>
+        <tbody id="jobSummaryBody"></tbody>
+    </table>
+    <br />
     <label>
         <input type="checkbox" id="toggleAll" />
         <strong>Enable / Disable All steps</strong>
@@ -67,6 +84,15 @@
                 <th>Workflow</th>
                 <th>State</th>
                 <th>Action</th>-->
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Document</th>
+                <th>Source</th>
+                <th>Document</th>
+                <th>Workflow</th>
+                <th>Final</th>
             </tr>
         </thead>
         <tbody id="stepsBody"></tbody>
@@ -122,81 +148,142 @@
             state.innerHTML = locked ? "<strong>RUNNING</strong> (UI locked)" : "";
         }
 
-        //main function to fetch steps and render table to user
+        //query 1
+        function loadJobSummary() {
+            httpRequest("GET", "/api/job/summary", null, function (text) {
+                var row = JSON.parse(text);
+                var tbody = document.getElementById("jobSummaryBody");
+                tbody.innerHTML = "";
+
+                function td(v) {
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                var tr = document.createElement("tr");
+                tr.appendChild(td(row.conversionJobId));
+                tr.appendChild(td(row.status));
+                tr.appendChild(td(row.duration));
+                tr.appendChild(td(row.startDateTime));
+                tr.appendChild(td(row.endDateTime));
+                tr.appendChild(td(row.executedBy));
+                tr.appendChild(td(row.exceptionErrorCount));
+                tr.appendChild(td(row.validationErrorCount));
+
+                tbody.appendChild(tr);
+            }, function (code, resp) {
+                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
+            });
+        }
+
+        //main function to fetch steps and render table to user (query 2)
         function loadSteps() {
             setStatus("Loading steps...", false);
 
-            httpRequest("GET", "/api/config/steps", null, function (text) { //calling GET endpoint
-                var data = JSON.parse(text);
+            httpRequest("GET", "/api/config/steps", null, function (textConfig) {
+                var configData = JSON.parse(textConfig);
 
-                setStatus("Loaded " + data.count + " steps from: " + data.configPath, false); //show user number of steps and origin
+                httpRequest("GET", "/api/job/steps", null, function (textSql) {
+                    var sqlData = JSON.parse(textSql);
 
-                var tbody = document.getElementById("stepsBody");
-                tbody.innerHTML = "";
+                    var sqlByName = {};
+                    for (var i = 0; i < sqlData.steps.length; i++) {
+                        var s = sqlData.steps[i];
+                        sqlByName[(s.stepName || "").toLowerCase()] = s;
+                    }
 
-                for (var i = 0; i < data.steps.length; i++) {
-                    (function (step) {
-                        var tr = document.createElement("tr");
+                    setStatus(
+                        "Loaded " + configData.count + " App.config steps + " + sqlData.count + " SQL job steps.",
+                        false
+                    );
 
-                        var tdChk = document.createElement("td");
-                        var chk = document.createElement("input");
-                        chk.type = "checkbox";
-                        chk.checked = step.enabled === true;
-                        chk.dataset.stepName = step.stepName;
+                    var tbody = document.getElementById("stepsBody");
+                    tbody.innerHTML = "";
 
-                        chk.onclick = function () {
+                    for (var i = 0; i < configData.steps.length; i++) {
+                        (function (step) {
+                            var tr = document.createElement("tr");
 
-                            if (isRunning) {
-                                chk.checked = !chk.checked;
-                                return;
+                            var tdChk = document.createElement("td");
+                            var chk = document.createElement("input");
+                            chk.type = "checkbox";
+                            chk.checked = step.enabled === true;
+                            chk.dataset.stepName = step.stepName;
+
+                            chk.onclick = function () {
+                                if (isRunning) {
+                                    chk.checked = !chk.checked;
+                                    return;
+                                }
+
+                                var desired = chk.checked;
+                                setStatus("Updating " + step.stepName + " => " + desired + "...", false);
+
+                                httpRequest(
+                                    "PUT",
+                                    "/api/config/steps/" + encodeURIComponent(step.stepName),
+                                    JSON.stringify({ enabled: desired }),
+                                    function () {
+                                        if (!bulkInProgress) {
+                                            setStatus("Updated " + step.stepName + " => " + desired, false);
+                                        }
+                                        updateToggleAllState();
+                                    },
+                                    function (code, resp) {
+                                        chk.checked = !desired;
+                                        setStatus("ERROR updating " + step.stepName + " (" + code + "): " + resp, true);
+                                    }
+                                );
+                            };
+
+                            tdChk.appendChild(chk);
+                            tr.appendChild(tdChk);
+
+                            function td(v) {
+                                var cell = document.createElement("td");
+                                cell.appendChild(document.createTextNode(v == null ? "" : v));
+                                return cell;
                             }
 
-                            var desired = chk.checked;
+                            tr.appendChild(td(step.stepName));
 
-                            setStatus("Updating " + step.stepName + " => " + desired + "...", false);
+                            var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
 
-                            httpRequest(
-                                "PUT",
-                                "/api/config/steps/" + encodeURIComponent(step.stepName),
-                                JSON.stringify({ enabled: desired }),
-                                function () {
-                                    if (!bulkInProgress) {
-                                        setStatus("Updated " + step.stepName + " => " + desired, false);
-                                    }
-                                    updateToggleAllState();
-                                },
-                                function (code, resp) {
-                                    chk.checked = !desired;
-                                    setStatus("ERROR updating " + step.stepName + " (" + code + "): " + resp, true);
-                                }
-                            );
-                        };
+                            if (sqlRow) {
+                                tr.appendChild(td(sqlRow.status));
+                                tr.appendChild(td(sqlRow.duration));
+                                tr.appendChild(td(sqlRow.startDateTime));
+                                tr.appendChild(td(sqlRow.endDateTime));
+                                tr.appendChild(td(sqlRow.documentName));
+                                tr.appendChild(td(sqlRow.sourceRecordCount));
+                                tr.appendChild(td(sqlRow.documentRecordCount));
+                                tr.appendChild(td(sqlRow.workflowRecordCount));
+                                tr.appendChild(td(sqlRow.finalRecordCount));
+                            } else {
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
+                            }
 
-                        tdChk.appendChild(chk);
-                        tr.appendChild(tdChk);
+                            tbody.appendChild(tr);
+                        })(configData.steps[i]);
+                    }
 
-                        function td(text) {
-                            var cell = document.createElement("td");
-                            cell.appendChild(document.createTextNode(text || ""));
-                            return cell;
-                        }
+                    updateToggleAllState();
 
-                        tr.appendChild(td(step.stepName));
-                        /*
-                        tr.appendChild(td(step.rootDocument));
-                        tr.appendChild(td(step.workflow));
-                        tr.appendChild(td(step.state));
-                        tr.appendChild(td(step.action));
-                        */
-
-                        tbody.appendChild(tr);
-                    })(data.steps[i]);
-                }
-
-                updateToggleAllState();
+                }, function (code, resp) {
+                    setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true);
+                });
 
             }, function (code, resp) {
-                setStatus("ERROR loading steps (" + code + "): " + resp, true);
+                setStatus("ERROR loading App.config steps (" + code + "): " + resp, true);
             });
         }
 
@@ -295,6 +382,7 @@
             }, 10000);
         };
 
+        loadJobSummary();
         loadSteps();
     </script>
 </body>

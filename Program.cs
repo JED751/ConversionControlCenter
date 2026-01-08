@@ -6,13 +6,19 @@
  * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs --> done
  * 
  * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2) --> done
- *  move duration column to after status in both query displays
- *  remove jobID column in second query (unnecessary)
- *  current table on webpage is going to combine with query 2, query 1 will be above it
+ *  move duration column to after status in both query displays --> done
+ *  remove jobID column in second query (unnecessary) --> done?
+ *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
+ *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma)
+ *  add step number to query 2 and ensure all columns are shown on webpage from both queries
+ *  
+ *  job code need to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 93
+ *  
  *  
  *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
  *  
  * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process
+ * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
  * 
  * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
  * 
@@ -40,6 +46,35 @@ record StepData( //data for each step, matches to XML file
 
 record SetEnabledRequest(bool Enabled); //allows for PUT request
 
+record JobSummaryRow(
+    Guid ConversionJobId,
+    string Status,
+    TimeSpan Duration,
+    DateTime StartDateTime,
+    DateTime? EndDateTime,
+    string? ExecutedBy,
+    int ExceptionErrorCount,
+    int ValidationErrorCount
+);
+
+record JobStepRow(
+    Guid ConversionJobId,
+    int StepNumber,
+    string StepName,
+    string? DocumentName,
+    string Status,
+    TimeSpan Duration,
+    DateTime StartDateTime,
+    DateTime? EndDateTime,
+    int SourceRecordCount,
+    int DocumentRecordCount,
+    int WorkflowRecordCount,
+    int FinalRecordCount,
+    int ExceptionErrorCount,
+    int ValidationErrorCount
+);
+
+
 public class Program
 {
     private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox)
@@ -53,6 +88,9 @@ public class Program
         builder.Services.AddSwaggerGen();
 
         var app = builder.Build(); //building the app
+
+        var connStr = builder.Configuration.GetConnectionString("ConversionTerra");
+        var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //hardcoded temporarily
 
         //swagger usage (dev only)
         if (app.Environment.IsDevelopment())
@@ -163,6 +201,101 @@ public class Program
             });
         });
 
+        //query 1
+        app.MapGet("/api/job/summary", () =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"
+        SELECT TOP (1)
+            ConversionJobId,
+            Status,
+            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
+            StartDateTime,
+            EndDateTime,
+            ExecutedBy,
+            ExceptionErrorCount,
+            ValidationErrorCount
+        FROM [Log].[ConversionJob]
+        WHERE ConversionJobId = @JobId
+        ORDER BY StartDateTime DESC;
+    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+            if (!r.Read())
+                return Results.NotFound("No ConversionJob found for that JobId.");
+
+            var row = new JobSummaryRow(
+                r.GetGuid(0),
+                r.GetString(1),
+                r.GetTimeSpan(2),
+                r.GetDateTime(3),
+                r.IsDBNull(4) ? null : r.GetDateTime(4),
+                r.IsDBNull(5) ? null : r.GetString(5),
+                r.IsDBNull(6) ? 0 : r.GetInt16(6),
+                r.IsDBNull(7) ? 0 : r.GetInt16(7)
+            );
+
+            return Results.Ok(row);
+        });
+
+        //query 2
+        app.MapGet("/api/job/steps", () =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"
+        SELECT
+            ConversionJobId,
+            StepNumber,
+            StepName,
+            DocumentName,
+            Status,
+            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
+            StartDateTime,
+            EndDateTime,
+            SourceRecordCount,
+            DocumentRecordCount,
+            WorkflowRecordCount,
+            FinalRecordCount,
+            ExceptionErrorCount,
+            ValidationErrorCount
+        FROM [Log].[ConversionJobStep]
+        WHERE ConversionJobId = @JobId
+        ORDER BY StartDateTime DESC;
+    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+
+            var rows = new List<JobStepRow>();
+            while (r.Read())
+            {
+                rows.Add(new JobStepRow(
+                    r.GetGuid(0),
+                    r.GetInt16(1),
+                    r.GetString(2),
+                    r.IsDBNull(3) ? null : r.GetString(3),
+                    r.GetString(4),
+                    r.GetTimeSpan(5),
+                    r.GetDateTime(6),
+                    r.IsDBNull(7) ? null : r.GetDateTime(7),
+                    r.IsDBNull(8) ? 0 : r.GetInt32(8),
+                    r.IsDBNull(9) ? 0 : r.GetInt32(9),
+                    r.IsDBNull(10) ? 0 : r.GetInt32(10),
+                    r.IsDBNull(11) ? 0 : r.GetInt32(11),
+                    r.IsDBNull(12) ? 0 : r.GetInt16(12),
+                    r.IsDBNull(13) ? 0 : r.GetInt16(13)
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, steps = rows });
+        });
 
         app.Run(); //starting web server
     }
