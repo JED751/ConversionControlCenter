@@ -5,7 +5,7 @@
  * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet --> done
  * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs --> done
  * 
- * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2)
+ * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2) --> done
  *  move duration column to after status in both query displays
  *  remove jobID column in second query (unnecessary)
  *  current table on webpage is going to combine with query 2, query 1 will be above it
@@ -23,7 +23,7 @@
 
 using System.Xml.Linq; //for editing XML file
 using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
-using System.Data;
+using System.Data; //for reading query results
 
 namespace XMLInterface;
 
