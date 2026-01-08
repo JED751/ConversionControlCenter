@@ -22,6 +22,8 @@
  */
 
 using System.Xml.Linq; //for editing XML file
+using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
+using System.Data;
 
 namespace XMLInterface;
 
@@ -142,6 +144,25 @@ public class Program
             });
         })
         .WithName("SetStepEnabled"); //naming the endpoint
+
+        //test endpoint to test SQL connection
+        app.MapGet("/api/sql/test", () =>
+        {
+            var connStr = builder.Configuration.GetConnectionString("ConversionTerra");
+
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand("SELECT DB_NAME()", conn);
+            var dbName = cmd.ExecuteScalar()?.ToString();
+
+            return Results.Ok(new
+            {
+                connected = true,
+                database = dbName
+            });
+        });
+
 
         app.Run(); //starting web server
     }
