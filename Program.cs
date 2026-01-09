@@ -12,7 +12,7 @@
  *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma)
  *  add step number to query 2 and ensure all columns are shown on webpage from both queries
  *  
- *  job code need to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 93
+ *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 93
  *  
  *  
  *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
@@ -46,7 +46,7 @@ record StepData( //data for each step, matches to XML file
 
 record SetEnabledRequest(bool Enabled); //allows for PUT request
 
-record JobSummaryRow(
+record JobSummaryRow( //data for query 1
     Guid ConversionJobId,
     string Status,
     TimeSpan Duration,
@@ -57,7 +57,7 @@ record JobSummaryRow(
     int ValidationErrorCount
 );
 
-record JobStepRow(
+record JobStepRow( //data for query 2
     Guid ConversionJobId,
     int StepNumber,
     string StepName,
@@ -74,10 +74,25 @@ record JobStepRow(
     int ValidationErrorCount
 );
 
-
 public class Program
 {
     private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox)
+
+    //helper function for getting App.config location for any user
+    private static string GetTerraAppConfigPath()
+    {
+        //varies for each user, returns "C:\Users\[CurrentUser]"
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        return Path.Combine(
+            userProfile,
+            "Documents",
+            "SourceControl_gabe",
+            "Terra.DataConversion",
+            "CED.DataConversion",
+            "App.config"
+        );
+    }
 
     public static void Main(string[] args)
     {
@@ -89,7 +104,7 @@ public class Program
 
         var app = builder.Build(); //building the app
 
-        var connStr = builder.Configuration.GetConnectionString("ConversionTerra");
+        var connStr = builder.Configuration.GetConnectionString("ConversionTerra"); //connecting to DB
         var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //hardcoded temporarily
 
         //swagger usage (dev only)
@@ -106,6 +121,7 @@ public class Program
         app.UseHttpsRedirection(); //changes HTTP to HTTPS requests
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
+
 
         //GET endpoint for reading steps from App.config
         app.MapGet("/api/config/steps", () =>
@@ -154,7 +170,7 @@ public class Program
             if (!File.Exists(configPath)) //error check
                 return Results.Problem($"Config file not found at: {configPath}");
 
-            lock (_appConfigLock)
+            lock (_appConfigLock) //locking App.config during an alteration
             {
 
                 var doc = XDocument.Load(configPath); //loading App.config
@@ -196,6 +212,7 @@ public class Program
 
             return Results.Ok(new
             {
+                //return connection status and DB name to user
                 connected = true,
                 database = dbName
             });
@@ -204,30 +221,32 @@ public class Program
         //query 1
         app.MapGet("/api/job/summary", () =>
         {
+            //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
 
-            using var cmd = new SqlCommand(@"
-        SELECT TOP (1)
-            ConversionJobId,
-            Status,
-            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
-            StartDateTime,
-            EndDateTime,
-            ExecutedBy,
-            ExceptionErrorCount,
-            ValidationErrorCount
-        FROM [Log].[ConversionJob]
-        WHERE ConversionJobId = @JobId
-        ORDER BY StartDateTime DESC;
-    ", conn);
+            //SQL query for job summary
+            using var cmd = new SqlCommand(@"SELECT TOP (1)
+                                            ConversionJobId,
+                                            Status,
+                                            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
+                                            StartDateTime,
+                                            EndDateTime,
+                                            ExecutedBy,
+                                            ExceptionErrorCount,
+                                            ValidationErrorCount
+                                            FROM [Log].[ConversionJob]
+                                            WHERE ConversionJobId = @JobId
+                                            ORDER BY StartDateTime DESC;
+                                            ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter, temporarily hardcoded
 
-            using var r = cmd.ExecuteReader();
+            using var r = cmd.ExecuteReader(); //read the row returned
             if (!r.Read())
                 return Results.NotFound("No ConversionJob found for that JobId.");
 
+            //return JSON
             var row = new JobSummaryRow(
                 r.GetGuid(0),
                 r.GetString(1),
@@ -245,37 +264,39 @@ public class Program
         //query 2
         app.MapGet("/api/job/steps", () =>
         {
+            //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
 
-            using var cmd = new SqlCommand(@"
-        SELECT
-            ConversionJobId,
-            StepNumber,
-            StepName,
-            DocumentName,
-            Status,
-            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
-            StartDateTime,
-            EndDateTime,
-            SourceRecordCount,
-            DocumentRecordCount,
-            WorkflowRecordCount,
-            FinalRecordCount,
-            ExceptionErrorCount,
-            ValidationErrorCount
-        FROM [Log].[ConversionJobStep]
-        WHERE ConversionJobId = @JobId
-        ORDER BY StartDateTime DESC;
-    ", conn);
+            //SQL query for all job's statuses
+            using var cmd = new SqlCommand(@"SELECT
+                                            ConversionJobId,
+                                            StepNumber,
+                                            StepName,
+                                            DocumentName,
+                                            Status,
+                                            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
+                                            StartDateTime,
+                                            EndDateTime,
+                                            SourceRecordCount,
+                                            DocumentRecordCount,
+                                            WorkflowRecordCount,
+                                            FinalRecordCount,
+                                            ExceptionErrorCount,
+                                            ValidationErrorCount
+                                            FROM [Log].[ConversionJobStep]
+                                            WHERE ConversionJobId = @JobId
+                                            ORDER BY StartDateTime DESC;
+                                            ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter, temporarily hardcoded
 
-            using var r = cmd.ExecuteReader();
+            using var r = cmd.ExecuteReader(); //read the row returned
 
-            var rows = new List<JobStepRow>();
-            while (r.Read())
+            var rows = new List<JobStepRow>(); //put each row into a list
+            while (r.Read()) //go through all rows
             {
+                //return JSON
                 rows.Add(new JobStepRow(
                     r.GetGuid(0),
                     r.GetInt16(1),
@@ -298,21 +319,5 @@ public class Program
         });
 
         app.Run(); //starting web server
-    }
-
-    //helper function for getting App.config location for any user
-    private static string GetTerraAppConfigPath()
-    {
-        //varies for each user, returns "C:\Users\[CurrentUser]"
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-        return Path.Combine(
-            userProfile,
-            "Documents",
-            "SourceControl_gabe",
-            "Terra.DataConversion",
-            "CED.DataConversion",
-            "App.config"
-        );
     }
 }
