@@ -42,10 +42,17 @@
             cursor: pointer;
         }
 
-            #runBtn:disabled {
-                cursor: not-allowed;
-                opacity: 0.6;
-            }
+        #runBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* KEEP: */
+        /* right aligning values */
+        .num {
+            text-align: right;
+        }
+
     </style>
 </head>
 
@@ -90,6 +97,7 @@
         <thead>
             <tr>
                 <th>Enabled</th>
+                <th>Step Number</th>
                 <th>Step Name</th>
                 <!--<th>Root Document</th>
                 <th>Workflow</th>
@@ -99,7 +107,7 @@
                 <th>Duration</th>
                 <th>Start</th>
                 <th>End</th>
-                <th>Document</th>
+                <th>Document Name</th>
                 <th>Source</th>
                 <th>Document</th>
                 <th>Workflow</th>
@@ -191,6 +199,19 @@
             });
         }
 
+        //helper function to add commas and right justify values that require it
+        function tdNum(value) {
+            var cell = document.createElement("td");
+            cell.className = "num"; //class for right justifying values
+
+            if (value === null || value === undefined) {
+                cell.textContent = "";
+            } else {
+                cell.textContent = Number(value).toLocaleString(); //adding thousand comma seperators
+            }
+            return cell;
+        }
+
         //query 2
         function loadSteps() {
             setStatus("Loading steps...", false);
@@ -258,7 +279,12 @@
                                 cell.appendChild(document.createTextNode(v == null ? "" : v));
                                 return cell;
                             }
-                            tr.appendChild(td(step.stepName));
+
+                            //geting DB data
+                            var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
+                            tr.appendChild(td(sqlRow ? sqlRow.stepNumber : ""));
+                            
+                            tr.appendChild(td(step.stepName)); //from App.config
 
                             //geting DB data
                             var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
@@ -268,10 +294,10 @@
                                 tr.appendChild(td(sqlRow.startDateTime));
                                 tr.appendChild(td(sqlRow.endDateTime));
                                 tr.appendChild(td(sqlRow.documentName));
-                                tr.appendChild(td(sqlRow.sourceRecordCount));
-                                tr.appendChild(td(sqlRow.documentRecordCount));
-                                tr.appendChild(td(sqlRow.workflowRecordCount));
-                                tr.appendChild(td(sqlRow.finalRecordCount));
+                                tr.appendChild(tdNum(sqlRow.sourceRecordCount));
+                                tr.appendChild(tdNum(sqlRow.documentRecordCount));
+                                tr.appendChild(tdNum(sqlRow.workflowRecordCount));
+                                tr.appendChild(tdNum(sqlRow.finalRecordCount));
                             } else {
                                 tr.appendChild(td(""));
                                 tr.appendChild(td(""));

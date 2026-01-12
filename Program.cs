@@ -9,10 +9,10 @@
  *  move duration column to after status in both query displays --> done
  *  remove jobID column in second query (unnecessary) --> done?
  *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
- *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma)
- *  add step number to query 2 and ensure all columns are shown on webpage from both queries
+ *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma) --> done
+ *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> ask about exception and validation for query 2
  *  
- *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 93
+ *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 108
  *  
  *  
  *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
@@ -247,14 +247,14 @@ public class Program
 
             //return JSON
             var row = new JobSummaryRow(
-                r.GetGuid(0),
-                r.GetString(1),
-                r.GetTimeSpan(2),
-                r.GetDateTime(3),
-                r.IsDBNull(4) ? null : r.GetDateTime(4),
-                r.IsDBNull(5) ? null : r.GetString(5),
-                r.IsDBNull(6) ? 0 : r.GetInt16(6),
-                r.IsDBNull(7) ? 0 : r.GetInt16(7)
+                r.GetGuid(0), //ConversionJobId
+                r.GetString(1), //Status
+                r.GetTimeSpan(2), //Duration
+                r.GetDateTime(3), //StartDateTime
+                r.IsDBNull(4) ? null : r.GetDateTime(4), //EndDateTime
+                r.IsDBNull(5) ? null : r.GetString(5), //ExecutedBy
+                r.IsDBNull(6) ? 0 : r.GetInt16(6), //ExceptionErrorCount
+                r.IsDBNull(7) ? 0 : r.GetInt16(7) //ValidationErrorCount
             );
 
             return Results.Ok(row);
@@ -297,20 +297,20 @@ public class Program
             {
                 //return JSON
                 rows.Add(new JobStepRow(
-                    r.GetGuid(0),
-                    r.GetInt16(1),
-                    r.GetString(2),
-                    r.IsDBNull(3) ? null : r.GetString(3),
-                    r.GetString(4),
-                    r.GetTimeSpan(5),
-                    r.GetDateTime(6),
-                    r.IsDBNull(7) ? null : r.GetDateTime(7),
-                    r.IsDBNull(8) ? 0 : r.GetInt32(8),
-                    r.IsDBNull(9) ? 0 : r.GetInt32(9),
-                    r.IsDBNull(10) ? 0 : r.GetInt32(10),
-                    r.IsDBNull(11) ? 0 : r.GetInt32(11),
-                    r.IsDBNull(12) ? 0 : r.GetInt16(12),
-                    r.IsDBNull(13) ? 0 : r.GetInt16(13)
+                    r.GetGuid(0), //ConversionJobId
+                    r.GetInt16(1), //StepNumber
+                    r.GetString(2), //StepName
+                    r.IsDBNull(3) ? null : r.GetString(3), //DocumentName
+                    r.GetString(4), //Status
+                    r.GetTimeSpan(5), //Duration
+                    r.GetDateTime(6), //StartDateTime
+                    r.IsDBNull(7) ? null : r.GetDateTime(7), //EndDateTime
+                    r.IsDBNull(8) ? 0 : r.GetInt32(8), //SourceRecordCount
+                    r.IsDBNull(9) ? 0 : r.GetInt32(9), //DocumentRecordCount
+                    r.IsDBNull(10) ? 0 : r.GetInt32(10), //WorkflowRecordCount
+                    r.IsDBNull(11) ? 0 : r.GetInt32(11), //FinalRecordCount
+                    r.IsDBNull(12) ? 0 : r.GetInt16(12), //ExceptionErrorCount
+                    r.IsDBNull(13) ? 0 : r.GetInt16(13) //ValidationErrorCount
                 ));
             }
 
