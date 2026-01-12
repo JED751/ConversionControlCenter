@@ -2,7 +2,9 @@
 <html>
 <head>
     <meta charset="utf-8" />
-    <title>App.config Step Toggle</title>
+    <title>XMLInterface</title>
+
+    <!--CSS styling-->
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -46,12 +48,18 @@
             }
     </style>
 </head>
+
 <body>
     <div id="headerRow">
+        <!--web page title-->
         <h1 style="display:inline; margin-right:12px;">App.config Step Toggle</h1>
+        <!--Run button-->
         <button id="runBtn" type="button">Run</button>
+        <!--Run button status-->
         <span id="runState" style="margin-left:10px;"></span>
     </div>
+
+    <!--query 1-->
     <h2>Conversion Job Summary</h2>
     <table>
         <thead>
@@ -69,12 +77,15 @@
         <tbody id="jobSummaryBody"></tbody>
     </table>
     <br />
+
+    <!--ALL steps toggle-->
     <label>
         <input type="checkbox" id="toggleAll" />
         <strong>Enable / Disable All steps</strong>
     </label>
     <div id="status" class="status">Loading...</div>
 
+    <!--query 2-->
     <table>
         <thead>
             <tr>
@@ -98,6 +109,7 @@
         <tbody id="stepsBody"></tbody>
     </table>
 
+    <!--JavaScript-->
     <script>
         //helper function for status messages
         function setStatus(msg, isError) {
@@ -150,17 +162,19 @@
 
         //query 1
         function loadJobSummary() {
-            httpRequest("GET", "/api/job/summary", null, function (text) {
-                var row = JSON.parse(text);
-                var tbody = document.getElementById("jobSummaryBody");
+            httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
+                var row = JSON.parse(text); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("jobSummaryBody"); 
                 tbody.innerHTML = "";
 
-                function td(v) {
+                function td(v) { //creating table data
                     var cell = document.createElement("td");
                     cell.appendChild(document.createTextNode(v == null ? "" : v));
                     return cell;
                 }
 
+                //creating table rows
                 var tr = document.createElement("tr");
                 tr.appendChild(td(row.conversionJobId));
                 tr.appendChild(td(row.status));
@@ -172,32 +186,31 @@
                 tr.appendChild(td(row.validationErrorCount));
 
                 tbody.appendChild(tr);
-            }, function (code, resp) {
+            }, function (code, resp) { //error check
                 setStatus("ERROR loading job summary (" + code + "): " + resp, true);
             });
         }
 
-        //main function to fetch steps and render table to user (query 2)
+        //query 2
         function loadSteps() {
             setStatus("Loading steps...", false);
 
-            httpRequest("GET", "/api/config/steps", null, function (textConfig) {
-                var configData = JSON.parse(textConfig);
+            httpRequest("GET", "/api/config/steps", null, function (textConfig) { //calling backend GET endpoint for query 2
+                var configData = JSON.parse(textConfig); //data from App.config (Step Name and Enabled)
 
                 httpRequest("GET", "/api/job/steps", null, function (textSql) {
-                    var sqlData = JSON.parse(textSql);
+                    var sqlData = JSON.parse(textSql); //data from DB (Status to Final)
 
+                    //combining App.config data with DB data for each step
                     var sqlByName = {};
                     for (var i = 0; i < sqlData.steps.length; i++) {
                         var s = sqlData.steps[i];
                         sqlByName[(s.stepName || "").toLowerCase()] = s;
                     }
 
-                    setStatus(
-                        "Loaded " + configData.count + " App.config steps + " + sqlData.count + " SQL job steps.",
-                        false
-                    );
+                    setStatus("Loaded " + configData.count + " App.config steps + " + sqlData.count + " SQL job steps.", false);
 
+                    //clearing existing rows
                     var tbody = document.getElementById("stepsBody");
                     tbody.innerHTML = "";
 
@@ -205,12 +218,14 @@
                         (function (step) {
                             var tr = document.createElement("tr");
 
+                            //creating checkbox and syncing value with current XML file "Enabled" flag value
                             var tdChk = document.createElement("td");
                             var chk = document.createElement("input");
                             chk.type = "checkbox";
                             chk.checked = step.enabled === true;
                             chk.dataset.stepName = step.stepName;
 
+                            //disable checkbox while job is running
                             chk.onclick = function () {
                                 if (isRunning) {
                                     chk.checked = !chk.checked;
@@ -220,10 +235,8 @@
                                 var desired = chk.checked;
                                 setStatus("Updating " + step.stepName + " => " + desired + "...", false);
 
-                                httpRequest(
-                                    "PUT",
-                                    "/api/config/steps/" + encodeURIComponent(step.stepName),
-                                    JSON.stringify({ enabled: desired }),
+                                //calling backend PUT endpoint for Enable/Disable all steps
+                                httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(step.stepName), JSON.stringify({ enabled: desired }),
                                     function () {
                                         if (!bulkInProgress) {
                                             setStatus("Updated " + step.stepName + " => " + desired, false);
@@ -236,20 +249,19 @@
                                     }
                                 );
                             };
-
                             tdChk.appendChild(chk);
                             tr.appendChild(tdChk);
 
+                            //matching SQL data to current step name
                             function td(v) {
                                 var cell = document.createElement("td");
                                 cell.appendChild(document.createTextNode(v == null ? "" : v));
                                 return cell;
                             }
-
                             tr.appendChild(td(step.stepName));
 
+                            //geting DB data
                             var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
-
                             if (sqlRow) {
                                 tr.appendChild(td(sqlRow.status));
                                 tr.appendChild(td(sqlRow.duration));
@@ -271,22 +283,22 @@
                                 tr.appendChild(td(""));
                                 tr.appendChild(td(""));
                             }
-
                             tbody.appendChild(tr);
                         })(configData.steps[i]);
                     }
 
-                    updateToggleAllState();
+                    updateToggleAllState(); //updates Enable/Disable checkbox based on current child checkbox values
 
-                }, function (code, resp) {
+                }, function (code, resp) { //error check for DB step information
                     setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true);
                 });
 
-            }, function (code, resp) {
+            }, function (code, resp) { //error check for App.config step information
                 setStatus("ERROR loading App.config steps (" + code + "): " + resp, true);
             });
         }
 
+        //updates main checkbox (Enable/Disable All) based on values of all other checkboxes
         function updateToggleAllState() {
             var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
             var toggleAll = document.getElementById("toggleAll");
@@ -298,30 +310,28 @@
                     break;
                 }
             }
-
             toggleAll.checked = allChecked;
         }
 
+        //toggles all checkboxes
         function toggleAllSteps(desired) {
 
-            if (isRunning) return;
-            if (bulkInProgress) return;
+            if (isRunning) return; //doesn't allow function to run if jobs are running
+            if (bulkInProgress) return; //doesn't allow function to run while already running
 
-            bulkInProgress = true;
+            bulkInProgress = true; //start process
+            var toggleAll = document.getElementById("toggleAll"); //toggle all checkboxes
+            toggleAll.disabled = true; //disable Enable/Disable checkbox
 
-            var toggleAll = document.getElementById("toggleAll");
-            toggleAll.disabled = true;
-
-            var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
-
-            var toChange = [];
-            for (var i = 0; i < all.length; i++) {
+            var all = document.querySelectorAll("#stepsBody input[type=checkbox]"); //select all child checkboxes
+            var toChange = []; //list of checkboxes to be changed
+            for (var i = 0; i < all.length; i++) { //only get checkboxes that need to be toggled
                 if (all[i].checked !== desired) {
                     toChange.push(all[i]);
                 }
             }
 
-            if (toChange.length === 0) {
+            if (toChange.length === 0) { //if checkboxes are already correct values
                 bulkInProgress = false;
                 toggleAll.disabled = isRunning;
                 setStatus("No changes needed.", false);
@@ -330,7 +340,7 @@
 
             setStatus("Applying changes to " + toChange.length + " steps...", false);
 
-            function runNext(index) {
+            function runNext(index) { //for when the process is complete
                 if (index >= toChange.length) {
                     bulkInProgress = false;
                     toggleAll.disabled = isRunning;
@@ -339,15 +349,11 @@
                     return;
                 }
 
+                //for each checkbox
                 var chk = toChange[index];
                 var stepName = chk.dataset.stepName;
-
                 chk.checked = desired;
-
-                httpRequest(
-                    "PUT",
-                    "/api/config/steps/" + encodeURIComponent(stepName),
-                    JSON.stringify({ enabled: desired }),
+                httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(stepName), JSON.stringify({ enabled: desired }),
                     function () {
                         runNext(index + 1);
                     },
@@ -355,18 +361,19 @@
                         chk.checked = !desired;
                         bulkInProgress = false;
                         toggleAll.disabled = isRunning;
-                        setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true);
+                        setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true); //error check
                     }
                 );
             }
-
-            runNext(0);
+            runNext(0); //update next checkbox
         }
 
+        //function for when Enable/Disable all checkbox is clicked
         document.getElementById("toggleAll").onclick = function () {
             toggleAllSteps(this.checked);
         };
 
+        //function for when Run button is clicked
         document.getElementById("runBtn").onclick = function () {
             if (isRunning) return; //already running
 

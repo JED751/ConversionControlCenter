@@ -76,15 +76,15 @@ record JobStepRow( //data for query 2
 
 public class Program
 {
-    private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox)
+    private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from editing App.config at the same time
 
-    //helper function for getting App.config location for any user
+    //helper function for getting the App.config file location for any user
     private static string GetTerraAppConfigPath()
     {
         //varies for each user, returns "C:\Users\[CurrentUser]"
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        return Path.Combine(
+        return Path.Combine( //creating full path
             userProfile,
             "Documents",
             "SourceControl_gabe",
@@ -172,7 +172,6 @@ public class Program
 
             lock (_appConfigLock) //locking App.config during an alteration
             {
-
                 var doc = XDocument.Load(configPath); //loading App.config
 
                 var stepsElement = doc.Descendants("steps").FirstOrDefault(); //searching for "steps" within App.config
