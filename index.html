@@ -112,6 +112,8 @@
                 <th>Document</th>
                 <th>Workflow</th>
                 <th>Final</th>
+                <th>Exception Errors</th>
+                <th>Validation Errors</th>
             </tr>
         </thead>
         <tbody id="stepsBody"></tbody>
@@ -298,7 +300,11 @@
                                 tr.appendChild(tdNum(sqlRow.documentRecordCount));
                                 tr.appendChild(tdNum(sqlRow.workflowRecordCount));
                                 tr.appendChild(tdNum(sqlRow.finalRecordCount));
+                                tr.appendChild(td(sqlRow.exceptionErrorCount));
+                                tr.appendChild(td(sqlRow.validationErrorCount));
                             } else {
+                                tr.appendChild(td(""));
+                                tr.appendChild(td(""));
                                 tr.appendChild(td(""));
                                 tr.appendChild(td(""));
                                 tr.appendChild(td(""));

@@ -10,9 +10,9 @@
  *  remove jobID column in second query (unnecessary) --> done?
  *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
  *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma) --> done
- *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> ask about exception and validation for query 2
+ *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> done
  *  
- *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcodedon line 108
+ *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcoded on line 108 --> done
  *  
  *  
  *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
@@ -94,6 +94,27 @@ public class Program
         );
     }
 
+    //helper function to get the most recent job ID
+    private static Guid GetLatestConversionJobId(string connStr)
+{
+    using var conn = new SqlConnection(connStr);
+    conn.Open();
+
+    using var cmd = new SqlCommand(@"
+        SELECT TOP (1) [ConversionJobId]
+        FROM [Log].[ConversionJob]
+        ORDER BY [StartDateTime] DESC;
+    ", conn);
+
+    var result = cmd.ExecuteScalar();
+
+    if (result == null || result == DBNull.Value)
+        throw new InvalidOperationException("No ConversionJobId found in [Log].[ConversionJob].");
+
+    return (Guid)result;
+}
+
+
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
@@ -105,7 +126,7 @@ public class Program
         var app = builder.Build(); //building the app
 
         var connStr = builder.Configuration.GetConnectionString("ConversionTerra"); //connecting to DB
-        var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //hardcoded temporarily
+        //var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //hardcoded temporarily
 
         //swagger usage (dev only)
         if (app.Environment.IsDevelopment())
@@ -220,6 +241,9 @@ public class Program
         //query 1
         app.MapGet("/api/job/summary", () =>
         {
+            //use job ID of latest job
+            var jobId = GetLatestConversionJobId(connStr);
+
             //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
@@ -239,7 +263,7 @@ public class Program
                                             ORDER BY StartDateTime DESC;
                                             ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter, temporarily hardcoded
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
             using var r = cmd.ExecuteReader(); //read the row returned
             if (!r.Read())
@@ -263,6 +287,9 @@ public class Program
         //query 2
         app.MapGet("/api/job/steps", () =>
         {
+            //use job ID of latest job
+            var jobId = GetLatestConversionJobId(connStr);
+
             //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
@@ -288,7 +315,7 @@ public class Program
                                             ORDER BY StartDateTime DESC;
                                             ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter, temporarily hardcoded
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
             using var r = cmd.ExecuteReader(); //read the row returned
 
