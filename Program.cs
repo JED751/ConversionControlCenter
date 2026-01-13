@@ -14,22 +14,24 @@
  *  
  *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcoded on line 108 --> done
  *  
- *  
- *  show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
- *  
- * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process
+ * 
+ * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process --> done
  * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
- * 
  * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
- * 
+ *
+ * CSS styling:
+ * style the page with sample CSS shared
+ * show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
  * no horizontal scrolling in final webpage
  * 
  * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly
  */
 
-using System.Xml.Linq; //for editing XML file
 using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
 using System.Data; //for reading query results
+using System.Diagnostics; //for executing CED.DataConversion
+using System.Xml.Linq; //for editing XML file
+
 
 namespace XMLInterface;
 
@@ -77,6 +79,17 @@ record JobStepRow( //data for query 2
 public class Program
 {
     private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from editing App.config at the same time
+    
+    //for preventing double Runs
+    private static readonly object _runLock = new();
+    private static bool _isRunInProgress = false;
+    private static int? _lastExitCode = null;
+    private static DateTime? _lastRunStarted = null;
+    private static DateTime? _lastRunEnded = null;
+    private static string? _lastStdOut = null;
+    private static string? _lastStdErr = null;
+    private static Guid? _currentRunJobId = null;
+
 
     //helper function for getting the App.config file location for any user
     private static string GetTerraAppConfigPath()
@@ -94,26 +107,32 @@ public class Program
         );
     }
 
-    //helper function to get the most recent job ID
+    //helper function for getting the path of the data conversion exe
+    private static string GetDataConversionExePath()
+    {
+        //change to correct path ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+        return @"C:\Users\mitchell.lipnitsky\Documents\SourceControl_gabe\Terra.DataConversion\CED.DataConversion\bin\Debug\CED.DataConversion.exe";
+    }
+
+    //helper function to get the most recent job ID from DB
     private static Guid GetLatestConversionJobId(string connStr)
-{
-    using var conn = new SqlConnection(connStr);
-    conn.Open();
+    {
+        using var conn = new SqlConnection(connStr);
+        conn.Open();
 
-    using var cmd = new SqlCommand(@"
-        SELECT TOP (1) [ConversionJobId]
-        FROM [Log].[ConversionJob]
-        ORDER BY [StartDateTime] DESC;
-    ", conn);
+        using var cmd = new SqlCommand(@"
+            SELECT TOP (1) [ConversionJobId]
+            FROM [Log].[ConversionJob]
+            ORDER BY [StartDateTime] DESC;
+        ", conn);
 
-    var result = cmd.ExecuteScalar();
+        var result = cmd.ExecuteScalar();
 
-    if (result == null || result == DBNull.Value)
-        throw new InvalidOperationException("No ConversionJobId found in [Log].[ConversionJob].");
+        if (result == null || result == DBNull.Value)
+            throw new InvalidOperationException("No ConversionJobId found in [Log].[ConversionJob].");
 
-    return (Guid)result;
-}
-
+        return (Guid)result;
+    }
 
     public static void Main(string[] args)
     {
@@ -125,8 +144,8 @@ public class Program
 
         var app = builder.Build(); //building the app
 
-        var connStr = builder.Configuration.GetConnectionString("ConversionTerra"); //connecting to DB
-        //var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //hardcoded temporarily
+        var connStr = builder.Configuration.GetConnectionString("ConversionTerra") ?? throw new InvalidOperationException("Missing connection string for 'ConversionTerra'"); //connecting to DB
+        //var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //comment out for DB jobID
 
         //swagger usage (dev only)
         if (app.Environment.IsDevelopment())
@@ -183,7 +202,7 @@ public class Program
         })
         .WithName("GetConfigSteps"); //naming the endpoint
 
-        //PUT endpoint for switching "enabled" flag on and off
+        //PUT endpoint for switching "enabled" flag on and off for a step
         app.MapPut("/api/config/steps/{stepName}", (string stepName, SetEnabledRequest body) =>
         {
             var configPath = GetTerraAppConfigPath(); //helper function used to obtain App.config location
@@ -242,7 +261,13 @@ public class Program
         app.MapGet("/api/job/summary", () =>
         {
             //use job ID of latest job
-            var jobId = GetLatestConversionJobId(connStr);
+            //var jobId = GetLatestConversionJobId(connStr); //uncomment for DB jobID
+            Guid jobId;
+            lock (_runLock)
+            {
+                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            }
+
 
             //connect to DB
             using var conn = new SqlConnection(connStr);
@@ -288,7 +313,13 @@ public class Program
         app.MapGet("/api/job/steps", () =>
         {
             //use job ID of latest job
-            var jobId = GetLatestConversionJobId(connStr);
+            //var jobId = GetLatestConversionJobId(connStr); //uncomment for DB jobID
+            Guid jobId;
+            lock (_runLock)
+            {
+                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            }
+
 
             //connect to DB
             using var conn = new SqlConnection(connStr);
@@ -342,6 +373,157 @@ public class Program
             }
 
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
+        });
+
+        //POST endpoint to start the conversion process
+        app.MapPost("/api/run/start", () =>
+        {
+            // prevent double Run + reset per-run state
+            lock (_runLock)
+            {
+                if (_isRunInProgress)
+                    return Results.Conflict(new { running = true, message = "Run already in progress." });
+
+                _isRunInProgress = true;
+                _lastExitCode = null;
+                _lastRunStarted = DateTime.Now;
+                _lastRunEnded = null;
+
+                _lastStdOut = null;
+                _lastStdErr = null;
+
+                _currentRunJobId = null;
+            }
+
+            var exePath = GetDataConversionExePath();
+            if (!System.IO.File.Exists(exePath))
+            {
+                lock (_runLock) { _isRunInProgress = false; }
+                return Results.Problem($"CED.DataConversion.exe not found at: {exePath}");
+            }
+
+            // snapshot "latest job before this run" so we can detect the new one
+            Guid beforeJobId = Guid.Empty;
+            try
+            {
+                beforeJobId = GetLatestConversionJobId(connStr);
+            }
+            catch
+            {
+                // table might be empty / connection issue; keep Guid.Empty
+            }
+
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    WorkingDirectory = Path.GetDirectoryName(exePath)!,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                };
+
+                var p = new Process { StartInfo = psi };
+                p.Start();
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        // start reading output immediately (avoids buffer deadlocks)
+                        var stdoutTask = p.StandardOutput.ReadToEndAsync();
+                        var stderrTask = p.StandardError.ReadToEndAsync();
+
+                        // detect the new ConversionJobId while process runs (best-effort)
+                        while (!p.HasExited)
+                        {
+                            try
+                            {
+                                var latest = GetLatestConversionJobId(connStr);
+                                if (latest != beforeJobId)
+                                {
+                                    lock (_runLock) { _currentRunJobId = latest; }
+                                    break;
+                                }
+                            }
+                            catch
+                            {
+                                // ignore transient DB errors while polling
+                            }
+
+                            await Task.Delay(500);
+                        }
+
+                        await p.WaitForExitAsync();
+
+                        var stdout = await stdoutTask;
+                        var stderr = await stderrTask;
+
+                        lock (_runLock)
+                        {
+                            _lastExitCode = p.ExitCode;
+                            _lastRunEnded = DateTime.Now;
+                            _isRunInProgress = false;
+                            _lastStdOut = stdout;
+                            _lastStdErr = stderr;
+
+                            // if we never detected a new jobId, fallback to latest at the end
+                            if (_currentRunJobId == null)
+                            {
+                                try { _currentRunJobId = GetLatestConversionJobId(connStr); }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // ensure run state doesn't get stuck on "running"
+                        lock (_runLock)
+                        {
+                            _lastExitCode = -1;
+                            _lastRunEnded = DateTime.Now;
+                            _isRunInProgress = false;
+                            _lastStdErr = (_lastStdErr ?? "") + "\n[XMLInterface runner error] " + ex;
+                        }
+                    }
+                    finally
+                    {
+                        p.Dispose();
+                    }
+                });
+
+                // startedAt must be read under lock to avoid timing weirdness
+                DateTime? startedAt;
+                lock (_runLock) { startedAt = _lastRunStarted; }
+
+                return Results.Ok(new { started = true, startedAt });
+            }
+            catch (Exception ex)
+            {
+                lock (_runLock) { _isRunInProgress = false; }
+                return Results.Problem("Failed to start process: " + ex.Message);
+            }
+        });
+
+
+        //GET endpoint to lock UI
+        app.MapGet("/api/run/status", () =>
+        {
+            lock (_runLock)
+            {
+                return Results.Ok(new
+                {
+                    running = _isRunInProgress,
+                    lastExitCode = _lastExitCode,
+                    lastRunStarted = _lastRunStarted,
+                    lastRunEnded = _lastRunEnded,
+                    lastStdOut = _lastStdOut,
+                    lastStdErr = _lastStdErr,
+                    currentRunJobId = _currentRunJobId
+                });
+            }
         });
 
         app.Run(); //starting web server

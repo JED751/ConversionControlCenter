@@ -289,7 +289,6 @@
                             tr.appendChild(td(step.stepName)); //from App.config
 
                             //geting DB data
-                            var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
                             if (sqlRow) {
                                 tr.appendChild(td(sqlRow.status));
                                 tr.appendChild(td(sqlRow.duration));
@@ -407,20 +406,39 @@
 
         //function for when Run button is clicked
         document.getElementById("runBtn").onclick = function () {
-            if (isRunning) return; //already running
+            if (isRunning) return;
 
             isRunning = true;
-            setStatus("Run clicked. (Stub) UI locked while running.", false);
             setUiLocked(true);
+            setStatus("Starting conversion job...", false);
 
-            //simulating a Run for 10 seconds (temporarily)
-            window.setTimeout(function () {
+            httpRequest("POST", "/api/run/start", "{}", function () {
+                setStatus("Run started. UI locked while running.", false);
+
+                // Poll until done
+                var timer = window.setInterval(function () {
+                    httpRequest("GET", "/api/run/status", null, function (txt) {
+                        var s = JSON.parse(txt);
+                        if (!s.running) {
+                            window.clearInterval(timer);
+                            isRunning = false;
+                            setUiLocked(false);
+                            setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
+
+                            // refresh SQL tables after it ends
+                            loadJobSummary();
+                            loadSteps();
+                        }
+                    }, function () { });
+                }, 2000);
+            }, function (code, resp) {
                 isRunning = false;
                 setUiLocked(false);
-                setStatus("Run finished. (Stub) UI unlocked.", false);
-            }, 10000);
+                setStatus("ERROR starting run (" + code + "): " + resp, true);
+            });
         };
 
+        //remove these? to only show SQL after Run button is executed in function directly above
         loadJobSummary();
         loadSteps();
     </script>
