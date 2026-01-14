@@ -16,8 +16,10 @@
  *  
  * 
  * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process --> done
+ * now work on connecting checkboxes to SQL table instead of reading from the App.config, focus on indivudual clicks for now and worry about enable ALL later on
  * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
  * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+ 
  *
  * CSS styling:
  * style the page with sample CSS shared
@@ -378,7 +380,6 @@ public class Program
         //POST endpoint to start the conversion process
         app.MapPost("/api/run/start", () =>
         {
-            // prevent double Run + reset per-run state
             lock (_runLock)
             {
                 if (_isRunInProgress)
@@ -402,7 +403,6 @@ public class Program
                 return Results.Problem($"CED.DataConversion.exe not found at: {exePath}");
             }
 
-            // snapshot "latest job before this run" so we can detect the new one
             Guid beforeJobId = Guid.Empty;
             try
             {
@@ -410,7 +410,6 @@ public class Program
             }
             catch
             {
-                // table might be empty / connection issue; keep Guid.Empty
             }
 
             try
@@ -420,7 +419,7 @@ public class Program
                     FileName = exePath,
                     WorkingDirectory = Path.GetDirectoryName(exePath)!,
                     UseShellExecute = false,
-                    CreateNoWindow = true,
+                    CreateNoWindow = true, //hiding console window
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
@@ -432,11 +431,9 @@ public class Program
                 {
                     try
                     {
-                        // start reading output immediately (avoids buffer deadlocks)
                         var stdoutTask = p.StandardOutput.ReadToEndAsync();
                         var stderrTask = p.StandardError.ReadToEndAsync();
 
-                        // detect the new ConversionJobId while process runs (best-effort)
                         while (!p.HasExited)
                         {
                             try
@@ -450,7 +447,6 @@ public class Program
                             }
                             catch
                             {
-                                // ignore transient DB errors while polling
                             }
 
                             await Task.Delay(500);
@@ -469,7 +465,6 @@ public class Program
                             _lastStdOut = stdout;
                             _lastStdErr = stderr;
 
-                            // if we never detected a new jobId, fallback to latest at the end
                             if (_currentRunJobId == null)
                             {
                                 try { _currentRunJobId = GetLatestConversionJobId(connStr); }
@@ -479,7 +474,6 @@ public class Program
                     }
                     catch (Exception ex)
                     {
-                        // ensure run state doesn't get stuck on "running"
                         lock (_runLock)
                         {
                             _lastExitCode = -1;
@@ -494,7 +488,6 @@ public class Program
                     }
                 });
 
-                // startedAt must be read under lock to avoid timing weirdness
                 DateTime? startedAt;
                 lock (_runLock) { startedAt = _lastRunStarted; }
 
