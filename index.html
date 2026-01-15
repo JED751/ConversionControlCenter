@@ -218,7 +218,8 @@
         function loadSteps() {
             setStatus("Loading steps...", false);
 
-            httpRequest("GET", "/api/config/steps", null, function (textConfig) { //calling backend GET endpoint for query 2
+            //httpRequest("GET", "/api/config/steps", null, function (textConfig) { //calling backend GET endpoint for query 2
+            httpRequest("GET", "/api/steps", null, function (textConfig) { //calling backend GET endpoint for query 2 (DB version)
                 var configData = JSON.parse(textConfig); //data from App.config (Step Name and Enabled)
 
                 httpRequest("GET", "/api/job/steps", null, function (textSql) {
@@ -231,7 +232,8 @@
                         sqlByName[(s.stepName || "").toLowerCase()] = s;
                     }
 
-                    setStatus("Loaded " + configData.count + " App.config steps + " + sqlData.count + " SQL job steps.", false);
+                    //setStatus("Loaded " + configData.count + " App.config steps + " + sqlData.count + " SQL job steps.", false);
+                    setStatus("Loaded " + configData.count + " conversion steps + " + sqlData.count + " SQL job steps.", false);
 
                     //clearing existing rows
                     var tbody = document.getElementById("stepsBody");
@@ -259,7 +261,8 @@
                                 setStatus("Updating " + step.stepName + " => " + desired + "...", false);
 
                                 //calling backend PUT endpoint for Enable/Disable all steps
-                                httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(step.stepName), JSON.stringify({ enabled: desired }),
+                                //httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(step.stepName), JSON.stringify({ enabled: desired }),
+                                httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName), JSON.stringify({ enabled: desired }),
                                     function () {
                                         if (!bulkInProgress) {
                                             setStatus("Updated " + step.stepName + " => " + desired, false);
@@ -284,9 +287,10 @@
 
                             //geting DB data
                             var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
-                            tr.appendChild(td(sqlRow ? sqlRow.stepNumber : ""));
-                            
-                            tr.appendChild(td(step.stepName)); //from App.config
+                            //tr.appendChild(td(sqlRow ? sqlRow.stepNumber : ""));
+                            tr.appendChild(td(step.stepOrder));
+
+                            tr.appendChild(td(step.stepName)); //from [Log].[ConversionStep]
 
                             //geting DB data
                             if (sqlRow) {
@@ -325,7 +329,7 @@
                 });
 
             }, function (code, resp) { //error check for App.config step information
-                setStatus("ERROR loading App.config steps (" + code + "): " + resp, true);
+                setStatus("ERROR loading conversion steps (" + code + "): " + resp, true);
             });
         }
 
@@ -344,59 +348,97 @@
             toggleAll.checked = allChecked;
         }
 
-        //toggles all checkboxes
+        ////toggles all checkboxes
+        //function toggleAllSteps(desired) {
+
+        //    if (isRunning) return; //doesn't allow function to run if jobs are running
+        //    if (bulkInProgress) return; //doesn't allow function to run while already running
+
+        //    bulkInProgress = true; //start process
+        //    var toggleAll = document.getElementById("toggleAll"); //toggle all checkboxes
+        //    toggleAll.disabled = true; //disable Enable/Disable checkbox
+
+        //    var all = document.querySelectorAll("#stepsBody input[type=checkbox]"); //select all child checkboxes
+        //    var toChange = []; //list of checkboxes to be changed
+        //    for (var i = 0; i < all.length; i++) { //only get checkboxes that need to be toggled
+        //        if (all[i].checked !== desired) {
+        //            toChange.push(all[i]);
+        //        }
+        //    }
+
+        //    if (toChange.length === 0) { //if checkboxes are already correct values
+        //        bulkInProgress = false;
+        //        toggleAll.disabled = isRunning;
+        //        setStatus("No changes needed.", false);
+        //        return;
+        //    }
+
+        //    setStatus("Applying changes to " + toChange.length + " steps...", false);
+
+        //    function runNext(index) { //for when the process is complete
+        //        if (index >= toChange.length) {
+        //            bulkInProgress = false;
+        //            toggleAll.disabled = isRunning;
+        //            updateToggleAllState();
+        //            setStatus("Bulk update complete.", false);
+        //            return;
+        //        }
+
+        //        //for each checkbox
+        //        var chk = toChange[index];
+        //        var stepName = chk.dataset.stepName;
+        //        chk.checked = desired;
+        //        //httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(stepName), JSON.stringify({ enabled: desired }),
+        //        httpRequest("PUT", "/api/steps/" + encodeURIComponent(stepName), JSON.stringify({ enabled: desired }),
+        //            function () {
+        //                runNext(index + 1);
+        //            },
+        //            function (code, resp) {
+        //                chk.checked = !desired;
+        //                bulkInProgress = false;
+        //                toggleAll.disabled = isRunning;
+        //                setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true); //error check
+        //            }
+        //        );
+        //    }
+        //    runNext(0); //update next checkbox
+        //}
+
         function toggleAllSteps(desired) {
 
             if (isRunning) return; //doesn't allow function to run if jobs are running
             if (bulkInProgress) return; //doesn't allow function to run while already running
 
             bulkInProgress = true; //start process
+
             var toggleAll = document.getElementById("toggleAll"); //toggle all checkboxes
             toggleAll.disabled = true; //disable Enable/Disable checkbox
 
-            var all = document.querySelectorAll("#stepsBody input[type=checkbox]"); //select all child checkboxes
-            var toChange = []; //list of checkboxes to be changed
-            for (var i = 0; i < all.length; i++) { //only get checkboxes that need to be toggled
-                if (all[i].checked !== desired) {
-                    toChange.push(all[i]);
-                }
-            }
+            setStatus("Applying changes to ALL steps...", false);
 
-            if (toChange.length === 0) { //if checkboxes are already correct values
-                bulkInProgress = false;
-                toggleAll.disabled = isRunning;
-                setStatus("No changes needed.", false);
-                return;
-            }
+            //calling backend endpoint to update all checkboxes
+            httpRequest("PUT", "/api/config/steps/toggleAll", JSON.stringify({ enabled: desired }),
+                function () {
 
-            setStatus("Applying changes to " + toChange.length + " steps...", false);
+                    var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
+                    for (var i = 0; i < all.length; i++) {
+                        all[i].checked = desired;
+                    }
 
-            function runNext(index) { //for when the process is complete
-                if (index >= toChange.length) {
                     bulkInProgress = false;
                     toggleAll.disabled = isRunning;
+
                     updateToggleAllState();
                     setStatus("Bulk update complete.", false);
-                    return;
-                }
+                },
+                function (code, resp) {
+                    bulkInProgress = false;
+                    toggleAll.disabled = isRunning;
+                    setStatus("ERROR bulk updating steps (" + code + "): " + resp, true); //error check
 
-                //for each checkbox
-                var chk = toChange[index];
-                var stepName = chk.dataset.stepName;
-                chk.checked = desired;
-                httpRequest("PUT", "/api/config/steps/" + encodeURIComponent(stepName), JSON.stringify({ enabled: desired }),
-                    function () {
-                        runNext(index + 1);
-                    },
-                    function (code, resp) {
-                        chk.checked = !desired;
-                        bulkInProgress = false;
-                        toggleAll.disabled = isRunning;
-                        setStatus("ERROR updating " + stepName + " (" + code + "): " + resp, true); //error check
-                    }
-                );
-            }
-            runNext(0); //update next checkbox
+                    loadSteps();
+                }
+            );
         }
 
         //function for when Enable/Disable all checkbox is clicked
