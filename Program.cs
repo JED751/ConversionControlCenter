@@ -62,13 +62,13 @@ namespace XMLInterface;
 //    string Action
 //    */
 //);
+record SetEnabledRequest(bool Enabled); //allows for PUT request
+
 record ConversionStepRow( //data for each step, matches to [ConversionTerra].[Log].[ConversionStep] table
     string StepName,
     int StepOrder,
     bool Enabled
 );
-
-record SetEnabledRequest(bool Enabled); //allows for PUT request
 
 record JobSummaryRow( //data for query 1, matches to [ConversionTerra].[Log].[ConversionJob] table
     Guid ConversionJobId,
@@ -112,7 +112,7 @@ public class Program
     private static string? _lastStdErr = null;
     private static Guid? _currentRunJobId = null;
 
-
+    //HELPER FUNCTIONS:
     ////helper function for getting the App.config file location for any user
     //private static string GetTerraAppConfigPath()
     //{
@@ -217,7 +217,7 @@ public class Program
             });
         });
 
-
+        //STEPS & CHECKBOXES ENDPOINTS:
         ////GET endpoint for reading steps from App.config
         //app.MapGet("/api/config/steps", () =>
         //{
@@ -366,7 +366,8 @@ public class Program
             return Results.Ok(new { enabled = body.Enabled, updatedRows = affected });
         });
 
-        //query 1
+        //MAIN SQL QUERIES:
+        //query 1 job summary
         app.MapGet("/api/job/summary", () =>
         {
             //use job ID of latest job
@@ -416,7 +417,7 @@ public class Program
             return Results.Ok(row);
         });
 
-        //query 2
+        //query 2 all job steps statuses
         app.MapGet("/api/job/steps", () =>
         {
             //use job ID of latest job
@@ -480,6 +481,70 @@ public class Program
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
         });
 
+        //now add frontend table
+        //query 3 job summary (10 most recent) for Job History Tab
+        app.MapGet("/api/job/recent10", () =>
+        {
+            //connect to DB
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            //SQL query for 10 most recent jobs
+            using var cmd = new SqlCommand(@"SELECT TOP (10) 
+                                             ConversionJobId,
+                                             Status,
+                                             CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
+                                             StartDateTime,
+                                             EndDateTime,
+                                             ExecutedBy,
+                                             ExceptionErrorCount,
+                                             ValidationErrorCount
+                                             FROM [Log].[ConversionJob]
+                                             ORDER BY StartDateTime DESC;
+                                            ", conn);
+
+            using var r = cmd.ExecuteReader(); //read the row returned
+
+            var rows = new List<JobSummaryRow>(); //put each row into a list
+            while (r.Read()) //go through all rows
+            {
+                //return JSON
+                rows.Add(new JobSummaryRow(
+                    r.GetGuid(0), //ConversionJobId
+                    r.GetString(1), //Status
+                    r.GetTimeSpan(2), //Duration
+                    r.GetDateTime(3), //StartDateTime
+                    r.IsDBNull(4) ? null : r.GetDateTime(4), //EndDateTime
+                    r.IsDBNull(5) ? null : r.GetString(5), //ExecutedBy
+                    r.IsDBNull(6) ? 0 : r.GetInt16(6), //ExceptionErrorCount
+                    r.IsDBNull(7) ? 0 : r.GetInt16(7) //ValidationErrorCount
+                ));
+            }
+
+            return Results.Ok(new { count = rows.Count, jobs = rows });
+
+        });
+        
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        //RUN BUTTON FUNCTIONALITY:
         //POST endpoint to start the conversion process once user clicks "Run"
         app.MapPost("/api/run/start", () =>
         {
