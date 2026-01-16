@@ -19,7 +19,9 @@
  * now work on connecting checkboxes to SQL table instead of reading from the App.config, focus on indivudual clicks for now and worry about enable ALL later on --> done
  * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
  * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
- 
+ *
+ * add functionality to automatically open browser with URL "http://localhost:5000"
+ *
  * Tabs Functionality: make sure upon refresh we stay in the same tab
  *  1. Config Tab
  *  Enabled, Step Number, Step Name, include Run button
@@ -41,9 +43,11 @@
  * 
  * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
  * 
+ * clean up frontend and backend for PROD
+ * 
  * Installations Needed:
  * ASP.NET Framework within Visual Studio
- * NuGet Package
+ * NuGet Package: Microsoft.Data.SqlClient
  */
 
 using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
@@ -176,15 +180,18 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
 
+        /*
         //services to assist swagger (dev only)
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
+        */
 
         var app = builder.Build(); //building the app
 
         var connStr = builder.Configuration.GetConnectionString("ConversionTerra") ?? throw new InvalidOperationException("Missing connection string for 'ConversionTerra'"); //getting connection string for DB connection
         //var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //comment out for DB jobID
 
+        /*
         //swagger usage (dev only)
         if (app.Environment.IsDevelopment())
         {
@@ -195,8 +202,9 @@ public class Program
                 c.SwaggerEndpoint("/swagger/v1/swagger.json", "XMLInterface v1");
             });
         }
+        */
 
-        app.UseHttpsRedirection(); //changes HTTP to HTTPS requests
+        //app.UseHttpsRedirection(); //changes HTTP to HTTPS requests
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
 
@@ -567,7 +575,7 @@ public class Program
                     FileName = exePath,
                     WorkingDirectory = Path.GetDirectoryName(exePath)!,
                     UseShellExecute = false,
-                    CreateNoWindow = true, //hiding console window
+                    CreateNoWindow = false, //hiding console window
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 };
