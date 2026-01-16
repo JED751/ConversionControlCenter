@@ -42,17 +42,16 @@
             cursor: pointer;
         }
 
-        #runBtn:disabled {
-            cursor: not-allowed;
-            opacity: 0.6;
-        }
+            #runBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
 
         /* KEEP: */
         /* right aligning values */
         .num {
             text-align: right;
         }
-
     </style>
 </head>
 
@@ -83,16 +82,15 @@
         </thead>
         <tbody id="jobSummaryBody"></tbody>
     </table>
-    <br />
 
+    <!--query 2 and enable/disable checkbox-->
+    <h2>Conversion Job Steps</h2>
     <!--ALL steps toggle-->
     <label>
         <input type="checkbox" id="toggleAll" />
         <strong>Enable / Disable All steps</strong>
     </label>
     <div id="status" class="status">Loading...</div>
-
-    <!--query 2-->
     <table>
         <thead>
             <tr>
@@ -117,6 +115,24 @@
             </tr>
         </thead>
         <tbody id="stepsBody"></tbody>
+    </table>
+
+    <!--query 3-->
+    <h2>Job History Tab (10 Most Recent Runs)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Conversion Job Id</th>
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Executed By</th>
+                <th>Exception Errors</th>
+                <th>Validation Errors</th>
+            </tr>
+        </thead>
+        <tbody id="tenRecentBody"></tbody>
     </table>
 
     <!--JavaScript-->
@@ -175,7 +191,7 @@
             httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
                 var row = JSON.parse(text); //parsing returned JSON into a row
                 //clearing existing rows
-                var tbody = document.getElementById("jobSummaryBody"); 
+                var tbody = document.getElementById("jobSummaryBody");
                 tbody.innerHTML = "";
 
                 function td(v) { //creating table data
@@ -333,6 +349,42 @@
             });
         }
 
+        //query 3
+        function loadTenRecent() {
+            httpRequest("GET", "/api/job/recent10", null, function (text) {
+                var data = JSON.parse(text); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("tenRecentBody");
+                tbody.innerHTML = "";
+
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                //rendering all rows
+                for (var i = 0; i < (data.jobs || []).length; i++) {
+                    var row = data.jobs[i];
+
+                    var tr = document.createElement("tr");
+                    tr.appendChild(td(row.conversionJobId));
+                    tr.appendChild(td(row.status));
+                    tr.appendChild(td(row.duration));
+                    tr.appendChild(td(row.startDateTime));
+                    tr.appendChild(td(row.endDateTime));
+                    tr.appendChild(td(row.executedBy));
+                    tr.appendChild(td(row.exceptionErrorCount));
+                    tr.appendChild(td(row.validationErrorCount));
+
+                    tbody.appendChild(tr);
+                }
+
+            }, function (code, resp) {
+                setStatus("ERROR loading ten recent (" + code + "): " + resp, true); //error check
+            });
+        }
+
         //updates main checkbox (Enable/Disable All) based on values of all other checkboxes
         function updateToggleAllState() {
             var all = document.querySelectorAll("#stepsBody input[type=checkbox]");
@@ -457,7 +509,6 @@
             httpRequest("POST", "/api/run/start", "{}", function () {
                 setStatus("Run started. UI locked while running.", false);
 
-                // Poll until done
                 var timer = window.setInterval(function () {
                     httpRequest("GET", "/api/run/status", null, function (txt) {
                         var s = JSON.parse(txt);
@@ -467,9 +518,10 @@
                             setUiLocked(false);
                             setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
 
-                            // refresh SQL tables after it ends
+                            //refresh SQL
                             loadJobSummary();
                             loadSteps();
+                            loadTenRecent();
                         }
                     }, function () { });
                 }, 2000);
@@ -483,6 +535,7 @@
         //remove these? to only show SQL after Run button is executed in function directly above
         loadJobSummary();
         loadSteps();
+        loadTenRecent();
     </script>
 </body>
 </html>

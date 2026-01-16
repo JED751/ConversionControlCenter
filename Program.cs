@@ -481,7 +481,6 @@ public class Program
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
         });
 
-        //now add frontend table
         //query 3 job summary (10 most recent) for Job History Tab
         app.MapGet("/api/job/recent10", () =>
         {
@@ -525,25 +524,6 @@ public class Program
 
         });
         
-
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         //RUN BUTTON FUNCTIONALITY:
         //POST endpoint to start the conversion process once user clicks "Run"
         app.MapPost("/api/run/start", () =>
