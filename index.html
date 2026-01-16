@@ -42,15 +42,28 @@
             cursor: pointer;
         }
 
-            #runBtn:disabled {
-                cursor: not-allowed;
-                opacity: 0.6;
-            }
+        #runBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
 
         /* KEEP: */
         /* right aligning values */
         .num {
             text-align: right;
+        }
+
+         /* color coding statuses */
+        .status-completed {
+            background-color: #d4edda;
+        }
+
+        .status-running {
+            background-color: #fff3cd;
+        }
+
+        .status-failed {
+            background-color: #f8d7da;
         }
     </style>
 </head>
@@ -186,6 +199,27 @@
             state.innerHTML = locked ? "<strong>RUNNING</strong> (UI locked)" : "";
         }
 
+        //helper function to color code status valuess
+        function tdStatus(status) {
+            var cell = document.createElement("td");
+            var text = (status || "").trim();
+
+            cell.textContent = text;
+
+            switch (text) {
+                case "Completed":
+                    cell.className = "status-completed";
+                    break;
+                case "Running":
+                    cell.className = "status-running";
+                    break;
+                case "Failed":
+                    cell.className = "status-failed";
+                    break;
+            }
+            return cell;
+        }
+
         //query 1
         function loadJobSummary() {
             httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
@@ -203,7 +237,7 @@
                 //creating table rows
                 var tr = document.createElement("tr");
                 tr.appendChild(td(row.conversionJobId));
-                tr.appendChild(td(row.status));
+                tr.appendChild(tdStatus(row.status));
                 tr.appendChild(td(row.duration));
                 tr.appendChild(td(row.startDateTime));
                 tr.appendChild(td(row.endDateTime));
@@ -310,7 +344,7 @@
 
                             //geting DB data
                             if (sqlRow) {
-                                tr.appendChild(td(sqlRow.status));
+                                tr.appendChild(tdStatus(sqlRow.status));
                                 tr.appendChild(td(sqlRow.duration));
                                 tr.appendChild(td(sqlRow.startDateTime));
                                 tr.appendChild(td(sqlRow.endDateTime));
@@ -369,7 +403,7 @@
 
                     var tr = document.createElement("tr");
                     tr.appendChild(td(row.conversionJobId));
-                    tr.appendChild(td(row.status));
+                    tr.appendChild(tdStatus(row.status));
                     tr.appendChild(td(row.duration));
                     tr.appendChild(td(row.startDateTime));
                     tr.appendChild(td(row.endDateTime));

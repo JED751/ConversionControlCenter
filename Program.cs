@@ -7,7 +7,7 @@
  * 
  * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2) --> done
  *  move duration column to after status in both query displays --> done
- *  remove jobID column in second query (unnecessary) --> done?
+ *  remove jobID column in second query (unnecessary) --> done
  *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
  *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma) --> done
  *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> done
@@ -29,12 +29,14 @@
  *  No Run button, rest of the attributes in second table
  *  
  *  3. Last 10 Runs Information "Job History", - show last 10 runs
+ *  first return 10 recent results --> done
  *  reuse SQl query but with 10 instead of 1
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2)
+ *  move to its own tab
  *
  * CSS styling:
  * style the page with sample CSS shared
- * show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling)
+ * show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling) --> done
  * no horizontal scrolling in final webpage
  * 
  * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
