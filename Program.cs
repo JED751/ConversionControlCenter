@@ -1,82 +1,26 @@
+//START XMLInterface BACKEND
 /*
- * remove attributes from "Root Document" to "Action" (unnecessary) --> done
- * add queueing for Enable/Disable all checkboxes --> done
- * 
- * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet --> done
- * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs --> done
- * 
- * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2) --> done
- *  move duration column to after status in both query displays --> done
- *  remove jobID column in second query (unnecessary) --> done
- *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
- *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma) --> done
- *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> done
- *  
- *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcoded on line 108 --> done
- *  
- * 
- * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process --> done
- * now work on connecting checkboxes to SQL table instead of reading from the App.config, focus on indivudual clicks for now and worry about enable ALL later on --> done
- * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
- * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
- *
- * add functionality to automatically open browser with URL "http://localhost:5000" --> done
- *
- * Tabs Functionality: make sure upon refresh we stay in the same tab
- *  1. Config Tab
- *  Enabled, Step Number, Step Name, include Run button
- *      flags get changed, then Run button is clicked, 
- *  
- *  2. Conversion Jobs Summary Tab
- *  No Run button, rest of the attributes in second table
- *  
- *  3. Last 10 Runs Information "Job History", - show last 10 runs
- *  first return 10 recent results --> done
- *  reuse SQl query but with 10 instead of 1
- *  make job ID's hyperlink to lead to page for that individual job (Tab 2)
- *  move to its own tab
- *
- * CSS styling:
- * style the page with sample CSS shared
- * show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling) --> done
- * no horizontal scrolling in final webpage
- * 
- * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
- * 
- * clean up frontend and backend for PROD
- * 
- * Installations Needed:
- * ASP.NET Framework within Visual Studio
- * NuGet Package: Microsoft.Data.SqlClient
- */
+Installations Needed:
+    ASP.NET Framework within Visual Studio
+    NuGet Package: Microsoft.Data.SqlClient
+*/
 
 using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
 using System.Data; //for reading query results
 using System.Diagnostics; //for executing CED.DataConversion, launching application in default browser automatically
-//using System.Xml.Linq; //for editing XML file
 
 
 namespace XMLInterface;
 
-//record StepData( //data for each step, matches to XML file
-//    string StepName,
-//    bool Enabled
-//    /*
-//    string RootDocument,
-//    string Workflow,
-//    string State,
-//    string Action
-//    */
-//);
 record SetEnabledRequest(bool Enabled); //allows for PUT request
 
-record ConversionStepRow( //data for each step, matches to [ConversionTerra].[Log].[ConversionStep] table
+record ConversionStepRow( //matches to [ConversionTerra].[Log].[ConversionStep] table, used in Config tab
     string StepName,
     int StepOrder,
     bool Enabled
 );
 
-record JobSummaryRow( //data for query 1, matches to [ConversionTerra].[Log].[ConversionJob] table
+record JobSummaryRow( //matches to [ConversionTerra].[Log].[ConversionJob] table, used in Conversion Job Summary table in Conversion Job Summary tab
     Guid ConversionJobId,
     string Status,
     TimeSpan Duration,
@@ -87,7 +31,7 @@ record JobSummaryRow( //data for query 1, matches to [ConversionTerra].[Log].[Co
     int ValidationErrorCount
 );
 
-record JobStepRow( //data for query 2, matches to [ConversionTerra].[Log].[ConversionJobStep] table
+record JobStepRow( //[ConversionTerra].[Log].[ConversionJobStep] table, used in Conversion Job Steps table in Conversion Job Summary tab
     Guid ConversionJobId,
     int StepNumber,
     string StepName,
@@ -106,7 +50,6 @@ record JobStepRow( //data for query 2, matches to [ConversionTerra].[Log].[Conve
 
 public class Program
 {
-    //private static readonly object _appConfigLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from editing App.config at the same time
     private static readonly object _toggleLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from overiding each other if clicked too quickly
 
     private static readonly object _runLock = new(); //for preventing double Runs
@@ -119,22 +62,6 @@ public class Program
     private static Guid? _currentRunJobId = null;
 
     //HELPER FUNCTIONS:
-    ////helper function for getting the App.config file location for any user
-    //private static string GetTerraAppConfigPath()
-    //{
-    //    //varies for each user, returns "C:\Users\[CurrentUser]"
-    //    var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-    //    return Path.Combine( //creating full path
-    //        userProfile,
-    //        "Documents",
-    //        "SourceControl_gabe",
-    //        "Terra.DataConversion",
-    //        "CED.DataConversion",
-    //        "App.config"
-    //    );
-    //}
-
     //helper function for getting the path of the data conversion exe
     private static string GetDataConversionExePath()
     {
@@ -179,32 +106,10 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
-
-        /*
-        //services to assist swagger (dev only)
-        builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen();
-        */
-
         var app = builder.Build(); //building the app
 
         var connStr = builder.Configuration.GetConnectionString("ConversionTerra") ?? throw new InvalidOperationException("Missing connection string for 'ConversionTerra'"); //getting connection string for DB connection
-        //var jobId = Guid.Parse("7E08CABC-448C-408C-8F2C-D562FF98E1F5"); //comment out for DB jobID
-
-        /*
-        //swagger usage (dev only)
-        if (app.Environment.IsDevelopment())
-        {
-            app.UseSwagger();
-            app.UseSwaggerUI(c =>
-            {
-                //sample endpoint for swagger to display, not important for end user
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "XMLInterface v1");
-            });
-        }
-        */
-
-        //app.UseHttpsRedirection(); //changes HTTP to HTTPS requests
+        
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
 
@@ -228,45 +133,6 @@ public class Program
         });
 
         //STEPS & CHECKBOXES ENDPOINTS:
-        ////GET endpoint for reading steps from App.config
-        //app.MapGet("/api/config/steps", () =>
-        //{
-        //    var configPath = GetTerraAppConfigPath(); //helper function used to obtain App.config location
-
-        //    if (!File.Exists(configPath)) //error check
-        //        return Results.Problem($"Config file not found at: {configPath}");
-
-        //    var doc = XDocument.Load(configPath); //loading App.config
-
-        //    var stepsElement = doc.Descendants("steps").FirstOrDefault(); //searching for "steps" within App.config
-        //    if (stepsElement is null) //error check
-        //        return Results.Problem("Could not find any <steps> elements in App.config.");
-
-        //    //<steps> tag found, now extract information from each <add> child
-        //    var steps = stepsElement.Elements("add")
-        //        .Select(x => new StepData( //create a list of StepData containing all attributes of each step
-        //            StepName: (string?)x.Attribute("stepName") ?? "",
-        //            Enabled: string.Equals((string?)x.Attribute("enabled"), "true", StringComparison.OrdinalIgnoreCase)
-        //            /*
-        //            RootDocument: (string?)x.Attribute("rootDocument") ?? "",
-        //            Workflow: (string?)x.Attribute("workflow") ?? "",
-        //            State: (string?)x.Attribute("state") ?? "",
-        //            Action: (string?)x.Attribute("action") ?? ""
-        //            */
-        //        ))
-        //        .Where(s => !string.IsNullOrWhiteSpace(s.StepName)) //filter out entries with no step name
-        //        .ToList(); //create the list
-
-        //    //return JSON
-        //    return Results.Ok(new
-        //    {
-        //        configPath, //App.config location
-        //        count = steps.Count, //number of steps
-        //        steps //list of all steps
-        //    });
-        //})
-        //.WithName("GetConfigSteps"); //naming the endpoint
-
         //GET endpoint for reading steps from DB
         app.MapGet("/api/steps", () =>
         {
@@ -294,42 +160,6 @@ public class Program
 
             return Results.Ok(new { count = rows.Count, steps = rows });
         });
-
-        ////PUT endpoint for switching "enabled" flag on and off for a step
-        //app.MapPut("/api/config/steps/{stepName}", (string stepName, SetEnabledRequest body) =>
-        //{
-        //    var configPath = GetTerraAppConfigPath(); //helper function used to obtain App.config location
-
-        //    if (!File.Exists(configPath)) //error check
-        //        return Results.Problem($"Config file not found at: {configPath}");
-
-        //    lock (_appConfigLock) //locking App.config during an alteration
-        //    {
-        //        var doc = XDocument.Load(configPath); //loading App.config
-
-        //        var stepsElement = doc.Descendants("steps").FirstOrDefault(); //searching for "steps" within App.config
-        //        if (stepsElement is null) //error check
-        //            return Results.Problem("Could not find <steps> element in App.config.");
-
-        //        var add = stepsElement.Elements("add") //find matching <add> element (step) to stepName from PUT request
-        //            .FirstOrDefault(x => string.Equals((string?)x.Attribute("stepName"), stepName, StringComparison.OrdinalIgnoreCase));
-
-        //        if (add is null) //error check if no matching step is found
-        //            return Results.NotFound($"No step found with stepName='{stepName}'.");
-
-        //        add.SetAttributeValue("enabled", body.Enabled ? "true" : "false"); //change flag value
-        //        doc.Save(configPath); //save new App.config
-
-        //    }
-
-        //    //return JSON
-        //    return Results.Ok(new
-        //    {
-        //        stepName, //name of current step being altered
-        //        enabled = body.Enabled, //new value for "enabled" attribute
-        //    });
-        //})
-        //.WithName("SetStepEnabled"); //naming the endpoint
 
         //PUT endpoint for switching "enabled" flag on and off for one step in DB
         app.MapPut("/api/steps/{stepName}", (string stepName, SetEnabledRequest body) =>
@@ -380,7 +210,7 @@ public class Program
         });
 
         //MAIN SQL QUERIES:
-        //query 1 job summary
+        //job summary
         app.MapGet("/api/job/summary", () =>
         {
             //use job ID of latest job
@@ -430,7 +260,7 @@ public class Program
             return Results.Ok(row);
         });
 
-        //query 2 all job steps statuses
+        //all job steps statuses
         app.MapGet("/api/job/steps", () =>
         {
             //use job ID of latest job
@@ -494,7 +324,7 @@ public class Program
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
         });
 
-        //query 3 job summary (10 most recent) for Job History Tab
+        //job summary (10 most recent) for Job History Tab
         app.MapGet("/api/job/recent10", () =>
         {
             //connect to DB
@@ -683,7 +513,7 @@ public class Program
         //starting web server without blocking
         var runTask = app.RunAsync();
 
-        //launch browser once
+        //launch browser
         try
         {
             Process.Start(new ProcessStartInfo
@@ -697,3 +527,4 @@ public class Program
         runTask.GetAwaiter().GetResult();
     }
 }
+//END XMLInterface BACKEND
