@@ -361,19 +361,22 @@ public class Program
         //PUT endpoint for bulk enable/disable checkboxes
         app.MapPut("/api/config/steps/toggleAll", (SetEnabledRequest body) =>
         {
-            //connect to DB
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
+            lock (_toggleLock)
+            {
+                //connect to DB
+                using var conn = new SqlConnection(connStr);
+                conn.Open();
 
-            //update all steps and return results
-            using var cmd = new SqlCommand(@"UPDATE [Log].[ConversionStep]
+                //update all steps and return results
+                using var cmd = new SqlCommand(@"UPDATE [Log].[ConversionStep]
                                             SET Enabled = @Enabled;
                                            ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@Enabled", SqlDbType.Bit) { Value = body.Enabled });
+                cmd.Parameters.Add(new SqlParameter("@Enabled", SqlDbType.Bit) { Value = body.Enabled });
 
-            var affected = cmd.ExecuteNonQuery();
-            return Results.Ok(new { enabled = body.Enabled, updatedRows = affected });
+                var affected = cmd.ExecuteNonQuery();
+                return Results.Ok(new { enabled = body.Enabled, updatedRows = affected });
+            }
         });
 
         //MAIN SQL QUERIES:
