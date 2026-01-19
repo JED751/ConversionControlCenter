@@ -20,7 +20,7 @@
  * SQL needs to show only after Run button is selected, and on a refresh Run still needs to be "Running..." while only SQL updates
  * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
  *
- * add functionality to automatically open browser with URL "http://localhost:5000"
+ * add functionality to automatically open browser with URL "http://localhost:5000" --> done
  *
  * Tabs Functionality: make sure upon refresh we stay in the same tab
  *  1. Config Tab
@@ -52,7 +52,7 @@
 
 using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
 using System.Data; //for reading query results
-using System.Diagnostics; //for executing CED.DataConversion
+using System.Diagnostics; //for executing CED.DataConversion, launching application in default browser automatically
 //using System.Xml.Linq; //for editing XML file
 
 
@@ -674,6 +674,23 @@ public class Program
             }
         });
 
-        app.Run(); //starting web server
+        //starting web server in default browser
+        var url = "http://localhost:5000";
+
+        //starting web server without blocking
+        var runTask = app.RunAsync();
+
+        //launch browser once
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            { FileName = url, UseShellExecute = true });
+        }
+        catch
+        {
+            //ignoring browser launch failures
+        }
+
+        runTask.GetAwaiter().GetResult();
     }
 }
