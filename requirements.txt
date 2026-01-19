@@ -1,0 +1,52 @@
+/*
+ * remove attributes from "Root Document" to "Action" (unnecessary) --> done
+ * add queueing for Enable/Disable all checkboxes --> done
+ * 
+ * need to now simulate a "Run" button, no need to connect to Visual Studio to run process just yet --> done
+ * add functionality for stub "Run" button to make all checkboxes unavailable to tamper with while process runs --> done
+ * 
+ * next would be connecting to SQL server in order to SQL query the desired results to the web page (queries 1 and 2) --> done
+ *  move duration column to after status in both query displays --> done
+ *  remove jobID column in second query (unnecessary) --> done
+ *  current table on webpage is going to combine with query 2, query 1 will be above it --> done
+ *  Source column to Final colum - make right justified and add thousanth separator (1,000 comma) --> done
+ *  add step number to query 2 and ensure all columns are shown on webpage from both queries --> done
+ *  
+ *  job code needs to be extracted from first SELECT statement on line 5 in SQL, then updated as process runs, currently it is hardcoded on line 108 --> done
+ *  
+ * 
+ * after this data is able to be retrieved, work on connecting "Run" button to Visual Studio process --> done
+ * now work on connecting checkboxes to SQL table instead of reading from the App.config, focus on indivudual clicks for now and worry about enable ALL later on --> done
+ * SQL needs to show only after Run button is selected --> done
+ * on a refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
+ * add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+ *
+ * add functionality to automatically open browser with URL "http://localhost:5000" --> done
+ *
+ * Tabs Functionality: make sure upon refresh we stay in the same tab
+ *  1. Config Tab --> done
+ *  Enabled, Step Number, Step Name, include Run button --> done
+ *      flags get changed, then Run button is clicked --> done
+ *  
+ *  2. Conversion Jobs Summary Tab --> done
+ *  No Run button --> done
+ *  rest of the attributes in second table --> done
+ *  
+ *  3. Last 10 Runs Information "Job History", - show last 10 runs
+ *  first return 10 recent results --> done --> done
+ *  reuse SQl query but with 10 instead of 1 --> done
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2)
+ *
+ * CSS styling:
+ * style the page with sample CSS shared
+ * show cells with "Completed" as Green, "Running" as Yellow, and "Failed" as Red (CSS styling) --> done
+ * no horizontal scrolling in final webpage
+ * 
+ * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
+ * 
+ * clean up frontend and backend for PROD
+ * 
+ * Installations Needed:
+ * ASP.NET Framework within Visual Studio
+ * NuGet Package: Microsoft.Data.SqlClient
+ */
