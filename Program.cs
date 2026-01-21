@@ -1,26 +1,26 @@
-//START XMLInterface BACKEND
+//START Conversion Control Center BACKEND
 /*
 Installations Needed:
     ASP.NET Framework within Visual Studio
     NuGet Package: Microsoft.Data.SqlClient
 */
 
-using Microsoft.Data.SqlClient; //for connecting to ConversionTerra DB
+using Microsoft.Data.SqlClient; //for connecting to ConversionPZD DB
 using System.Data; //for reading query results
 using System.Diagnostics; //for executing CED.DataConversion, launching application in default browser automatically
 
 
-namespace XMLInterface;
+namespace ConversionControlCenter;
 
 record SetEnabledRequest(bool Enabled); //allows for PUT request
 
-record ConversionStepRow( //matches to [ConversionTerra].[Log].[ConversionStep] table, used in Config tab
+record ConversionStepRow( //matches to [ConversionPZD].[Log].[ConversionStep] table, used in Config tab
     string StepName,
     int StepOrder,
     bool Enabled
 );
 
-record JobSummaryRow( //matches to [ConversionTerra].[Log].[ConversionJob] table, used in Conversion Job Summary table in Conversion Job Summary tab
+record JobSummaryRow( //matches to [ConversionPZD].[Log].[ConversionJob] table, used in Conversion Job Summary table in Conversion Job Summary tab
     Guid ConversionJobId,
     string Status,
     TimeSpan Duration,
@@ -31,7 +31,7 @@ record JobSummaryRow( //matches to [ConversionTerra].[Log].[ConversionJob] table
     int ValidationErrorCount
 );
 
-record JobStepRow( //[ConversionTerra].[Log].[ConversionJobStep] table, used in Conversion Job Steps table in Conversion Job Summary tab
+record JobStepRow( //[ConversionPZD].[Log].[ConversionJobStep] table, used in Conversion Job Steps table in Conversion Job Summary tab
     Guid ConversionJobId,
     int StepNumber,
     string StepName,
@@ -65,21 +65,25 @@ public class Program
     //helper function for getting the path of the data conversion exe
     private static string GetDataConversionExePath()
     {
-        //path: @"C:\Users\[CurrentUser]\Documents\SourceControl_gabe\Terra.DataConversion\CED.DataConversion\bin\Debug\CED.DataConversion.exe";
+        #if DEBUG
+                return @"C:\C3\PZD\DataConversion\bin\Debug\CED.DataConversion.exe";  // To do: folder needs to follow build configuration
+        #elif RELEASE
+                return @"C:\C3\PZD\DataConversion\bin\Release\CED.DataConversion.exe";  // To do: folder needs to follow build configuration
+        #endif
 
-        //varies for each user, returns "C:\Users\[CurrentUser]"
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        ////varies for each user, returns "C:\Users\[CurrentUser]"
+        //var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        return Path.Combine(
-            userProfile,
-            "Documents",
-            "SourceControl_gabe",
-            "Terra.DataConversion",
-            "CED.DataConversion",
-            "bin",
-            "Debug",
-            "CED.DataConversion.exe"
-        );
+        //return Path.Combine(
+        //    userProfile,
+        //    "Documents",
+        //    "SourceControl_gabe",
+        //    "Terra.DataConversion",
+        //    "CED.DataConversion",
+        //    "bin",
+        //    "Debug",
+        //    "CED.DataConversion.exe"
+        //);
     }
 
     //helper function to get the most recent job ID from DB
@@ -108,7 +112,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
         var app = builder.Build(); //building the app
 
-        var connStr = builder.Configuration.GetConnectionString("ConversionTerra") ?? throw new InvalidOperationException("Missing connection string for 'ConversionTerra'"); //getting connection string for DB connection
+        var connStr = builder.Configuration.GetConnectionString("ConversionPZD") ?? throw new InvalidOperationException("Missing connection string for 'ConversionPZD'"); //getting connection string for DB connection
         
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
@@ -116,7 +120,7 @@ public class Program
         //GET endpoint to test SQL connection
         app.MapGet("/api/sql/test", () =>
         {
-            var connStr = builder.Configuration.GetConnectionString("ConversionTerra");
+            var connStr = builder.Configuration.GetConnectionString("ConversionPZD");
 
             using var conn = new SqlConnection(connStr);
             conn.Open();
@@ -468,7 +472,7 @@ public class Program
                             _lastExitCode = -1;
                             _lastRunEnded = DateTime.Now;
                             _isRunInProgress = false;
-                            _lastStdErr = (_lastStdErr ?? "") + "\n[XMLInterface runner error] " + ex;
+                            _lastStdErr = (_lastStdErr ?? "") + "\n[C3 runner error] " + ex;
                         }
                     }
                     finally
@@ -527,4 +531,4 @@ public class Program
         runTask.GetAwaiter().GetResult();
     }
 }
-//END XMLInterface BACKEND
+//END Conversion Control Center BACKEND

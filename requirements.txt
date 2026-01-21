@@ -46,6 +46,13 @@
  * 
  * clean up frontend and backend for PROD
  * 
+ * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one
+ * ExePaths in appsettings.json
+
+ *   when steps return: these are the steps that ran:
+ *   select from conversion step and show 
+ *   get clarification from Gabe on this part
+
  * Installations Needed:
  * ASP.NET Framework within Visual Studio
  * NuGet Package: Microsoft.Data.SqlClient
