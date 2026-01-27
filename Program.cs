@@ -48,6 +48,11 @@
  * 
  * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one
  * ExePaths in appsettings.json, // To do: need to get the exec path from here instead!, ask about comment left in appsettings.json since comments are not allowed in JSON
+ * 
+ * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well
+ * need to make it so SQL updates automatically or is the only thing that updates upon a refresh, keep Run button showing Running... status upon a refresh
+ * make it so when clicking Run then second tab is switched to automatically
+ * go through CSS links and try to parse out style similar to other website
 
  *   when steps return: these are the steps that ran:
  *   select from conversion step and show 
@@ -126,9 +131,9 @@ public class Program
     private static string GetDataConversionExePath()
     {
         #if DEBUG
-                return @"C:\C3\PZD\DataConversion\bin\Debug\CED.DataConversion.exe";  // To do: folder needs to follow build configuration
+                return @"C:\C3\PZD\DataConversion\Debug\net8.0\CED.DataConversion.exe";
         #elif RELEASE
-                return @"C:\C3\PZD\DataConversion\bin\Release\CED.DataConversion.exe";  // To do: folder needs to follow build configuration
+                return @"C:\C3\PZD\DataConversion\Release\net8.0\CED.DataConversion.exe";
         #endif
 
         ////varies for each user, returns "C:\Users\[CurrentUser]"
@@ -173,7 +178,7 @@ public class Program
         var app = builder.Build(); //building the app
 
         var connStr = builder.Configuration.GetConnectionString("ConversionPZD") ?? throw new InvalidOperationException("Missing connection string for 'ConversionPZD'"); //getting connection string for DB connection
-        
+
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
 
@@ -430,7 +435,7 @@ public class Program
             return Results.Ok(new { count = rows.Count, jobs = rows });
 
         });
-        
+
         //RUN BUTTON FUNCTIONALITY:
         //POST endpoint to start the conversion process once user clicks "Run"
         app.MapPost("/api/run/start", () =>
