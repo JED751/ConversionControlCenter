@@ -291,11 +291,13 @@
         <table>
             <thead>
                 <tr>
+                    <th>Step Number</th>
+                    <th>Step Name</th>
+                    <th>Document Name</th>
                     <th>Status</th>
                     <th>Duration</th>
                     <th>Start</th>
                     <th>End</th>
-                    <th>Document Name</th>
                     <th>Source</th>
                     <th>Document</th>
                     <th>Workflow</th>
@@ -304,6 +306,7 @@
                     <th>Validation Errors</th>
                 </tr>
             </thead>
+
             <tbody id="jobStepsDetailsBody"></tbody>
         </table>
     </div>
@@ -550,68 +553,42 @@
 
         //Conversion Job Steps
         function loadJobStepsDetails() {
-            httpRequest("GET", "/api/steps", null, function (textConfig) {
-                var configData = JSON.parse(textConfig);
+            httpRequest("GET", "/api/job/steps", null, function (textSql) {
+                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("jobStepsDetailsBody");
+                tbody.innerHTML = "";
 
-                httpRequest("GET", "/api/job/steps", null, function (textSql) {
-                    var sqlData = JSON.parse(textSql);
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
 
-                    var sqlByName = {};
-                    for (var i = 0; i < sqlData.steps.length; i++) {
-                        var s = sqlData.steps[i];
-                        sqlByName[(s.stepName || "").toLowerCase()] = s;
-                    }
+                //rendering all rows
+                for (var i = 0; i < (data.steps || []).length; i++) {
+                    var row = data.steps[i];
+                    var tr = document.createElement("tr");
 
-                    var tbody = document.getElementById("jobStepsDetailsBody");
-                    tbody.innerHTML = "";
+                    tr.appendChild(td(row.stepNumber));
+                    tr.appendChild(td(row.stepName));
+                    tr.appendChild(td(row.documentName));          
+                    tr.appendChild(tdStatus(row.status)); //including "Pending" status
+                    tr.appendChild(td(row.duration));
+                    tr.appendChild(td(row.startDateTime));
+                    tr.appendChild(td(row.endDateTime));
+                    tr.appendChild(tdNum(row.sourceRecordCount));
+                    tr.appendChild(tdNum(row.documentRecordCount));
+                    tr.appendChild(tdNum(row.workflowRecordCount));
+                    tr.appendChild(tdNum(row.finalRecordCount));
+                    tr.appendChild(tdNum(row.exceptionErrorCount));
+                    tr.appendChild(tdNum(row.validationErrorCount));
 
-                    function td(v) {
-                        var cell = document.createElement("td");
-                        cell.appendChild(document.createTextNode(v == null ? "" : v));
-                        return cell;
-                    }
-
-                    for (var j = 0; j < configData.steps.length; j++) {
-                        var step = configData.steps[j];
-                        var sqlRow = sqlByName[(step.stepName || "").toLowerCase()];
-
-                        var tr = document.createElement("tr");
-
-                        if (sqlRow) {
-                            tr.appendChild(tdStatus(sqlRow.status));
-                            tr.appendChild(td(sqlRow.duration));
-                            tr.appendChild(td(sqlRow.startDateTime));
-                            tr.appendChild(td(sqlRow.endDateTime));
-                            tr.appendChild(td(sqlRow.documentName));
-                            tr.appendChild(tdNum(sqlRow.sourceRecordCount));
-                            tr.appendChild(tdNum(sqlRow.documentRecordCount));
-                            tr.appendChild(tdNum(sqlRow.workflowRecordCount));
-                            tr.appendChild(tdNum(sqlRow.finalRecordCount));
-                            tr.appendChild(td(sqlRow.exceptionErrorCount));
-                            tr.appendChild(td(sqlRow.validationErrorCount));
-                        } else {
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                            tr.appendChild(td(""));
-                        }
-
-                        tbody.appendChild(tr);
-                    }
-
-                }, function (code, resp) {
-                    setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true);
-                });
+                    tbody.appendChild(tr);
+                }
 
             }, function (code, resp) {
-                setStatus("ERROR loading conversion steps (" + code + "): " + resp, true);
+                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
             });
         }
 
@@ -751,7 +728,7 @@
             });
         };
 
-        //remove these to only show SQL after Run button is executed in function directly above
+        //comment out these three to only show SQL after Run button is executed in function directly above:
         //loadJobSummary();
         //loadSteps();
         //loadTenRecent();

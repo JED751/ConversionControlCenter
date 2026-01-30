@@ -48,7 +48,8 @@
  * 
  * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one --> done
  * 
- * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well
+ * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well --> done
+ * make it so upon a refresh the current tab stays the same and doesn't default to Config tab
  * need to make it so SQL updates automatically or is the only thing that updates upon a refresh, keep Run button showing Running... status upon a refresh
  * make it so when clicking Run then second tab is switched to automatically
  * go through CSS links and try to parse out style similar to other website
@@ -78,13 +79,13 @@ namespace ConversionControlCenter;
 
 record SetEnabledRequest(bool Enabled); //allows for PUT request
 
-record ConversionStepRow( //matches to [ConversionPZD].[Log].[ConversionStep] table, used in Config tab
+record ConversionStepRow( //used in Config tab
     string StepName,
     int StepOrder,
     bool Enabled
 );
 
-record JobSummaryRow( //matches to [ConversionPZD].[Log].[ConversionJob] table, used in Conversion Job Summary table in Conversion Job Summary tab
+record JobSummaryRow( //used in Conversion Job Summary table in Conversion Job Summary tab
     Guid ConversionJobId,
     string Status,
     TimeSpan Duration,
@@ -95,21 +96,20 @@ record JobSummaryRow( //matches to [ConversionPZD].[Log].[ConversionJob] table, 
     int ValidationErrorCount
 );
 
-record JobStepRow( //[ConversionPZD].[Log].[ConversionJobStep] table, used in Conversion Job Steps table in Conversion Job Summary tab
-    Guid ConversionJobId,
-    int StepNumber,
+record JobStepViewRow( //used in Conversion Job Steps table in Conversion Job Summary tab
     string StepName,
-    string? DocumentName,
+    long StepNumber,
+    string? DocumentName,      
     string Status,
-    TimeSpan Duration,
-    DateTime StartDateTime,
+    TimeSpan? Duration,
+    DateTime? StartDateTime,
     DateTime? EndDateTime,
-    int SourceRecordCount,
-    int DocumentRecordCount,
-    int WorkflowRecordCount,
-    int FinalRecordCount,
-    int ExceptionErrorCount,
-    int ValidationErrorCount
+    int? SourceRecordCount,
+    int? DocumentRecordCount,
+    int? WorkflowRecordCount,
+    int? FinalRecordCount,
+    int? ExceptionErrorCount,
+    int? ValidationErrorCount
 );
 
 public class Program
@@ -134,20 +134,6 @@ public class Program
         #elif RELEASE
                 return @"C:\C3\PZD\DataConversion\Release\net8.0\CED.DataConversion.exe";
         #endif
-
-        ////varies for each user, returns "C:\Users\[CurrentUser]"
-        //var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-        //return Path.Combine(
-        //    userProfile,
-        //    "Documents",
-        //    "SourceControl_gabe",
-        //    "Terra.DataConversion",
-        //    "CED.DataConversion",
-        //    "bin",
-        //    "Debug",
-        //    "CED.DataConversion.exe"
-        //);
     }
 
     //helper function to get the most recent job ID from DB
@@ -342,50 +328,53 @@ public class Program
             using var conn = new SqlConnection(connStr);
             conn.Open();
 
-            //SQL query for all job's statuses
-            using var cmd = new SqlCommand(@"SELECT
-                                            ConversionJobId,
-                                            StepNumber,
-                                            StepName,
-                                            DocumentName,
-                                            Status,
-                                            CONVERT(TIME, ISNULL(EndDateTime, GETDATE()) - StartDateTime) AS Duration,
-                                            StartDateTime,
-                                            EndDateTime,
-                                            SourceRecordCount,
-                                            DocumentRecordCount,
-                                            WorkflowRecordCount,
-                                            FinalRecordCount,
-                                            ExceptionErrorCount,
-                                            ValidationErrorCount
-                                            FROM [Log].[ConversionJobStep]
-                                            WHERE ConversionJobId = @JobId
-                                            ORDER BY StartDateTime DESC;
+            //SQL query for all job's statuses including Pending status functionality
+            using var cmd = new SqlCommand(@"SELECT  
+                                            cs.[StepName], 
+                                            [StepNumber] = ROW_NUMBER() OVER (ORDER BY cs.[StepOrder]), 
+                                            [DocumentName] = cs.[RootDocument], 
+                                            [Status] = ISNULL(cjs.[Status],'Pending'), 
+                                            [Duration] = CASE
+                                            WHEN cjs.[StartDateTime] IS NULL THEN NULL ELSE CONVERT(TIME, ISNULL(cjs.[EndDateTime], GETDATE()) - cjs.[StartDateTime])
+                                            END, 
+                                            cjs.[StartDateTime], 
+                                            cjs.[EndDateTime], 
+                                            cjs.[SourceRecordCount], 
+                                            cjs.[DocumentRecordCount], 
+                                            cjs.[WorkflowRecordCount], 
+                                            cjs.[FinalRecordCount], 
+                                            cjs.[ExceptionErrorCount], 
+                                            cjs.[ValidationErrorCount]
+                                            FROM [Log].[ConversionStep] cs WITH (NOLOCK)
+                                            LEFT OUTER JOIN [Log].[ConversionJobStep] cjs WITH (NOLOCK)
+                                            ON cs.[StepName] = cjs.[StepName]
+                                            AND cjs.[ConversionJobId] = @ConversionJobId
+                                            WHERE cs.[Enabled] = 1
+                                            ORDER BY cs.[StepOrder] ASC;
                                            ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+            cmd.Parameters.Add(new SqlParameter("@ConversionJobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
             using var r = cmd.ExecuteReader(); //read the row returned
 
-            var rows = new List<JobStepRow>(); //put each row into a list
+            var rows = new List<JobStepViewRow>(); //put each row into a list
             while (r.Read()) //go through all rows
             {
                 //return JSON
-                rows.Add(new JobStepRow(
-                    r.GetGuid(0), //ConversionJobId
-                    r.GetInt16(1), //StepNumber
-                    r.GetString(2), //StepName
-                    r.IsDBNull(3) ? null : r.GetString(3), //DocumentName
-                    r.GetString(4), //Status
-                    r.GetTimeSpan(5), //Duration
-                    r.GetDateTime(6), //StartDateTime
-                    r.IsDBNull(7) ? null : r.GetDateTime(7), //EndDateTime
-                    r.IsDBNull(8) ? 0 : r.GetInt32(8), //SourceRecordCount
-                    r.IsDBNull(9) ? 0 : r.GetInt32(9), //DocumentRecordCount
-                    r.IsDBNull(10) ? 0 : r.GetInt32(10), //WorkflowRecordCount
-                    r.IsDBNull(11) ? 0 : r.GetInt32(11), //FinalRecordCount
-                    r.IsDBNull(12) ? 0 : r.GetInt16(12), //ExceptionErrorCount
-                    r.IsDBNull(13) ? 0 : r.GetInt16(13) //ValidationErrorCount
+                rows.Add(new JobStepViewRow(
+                    StepName: r.GetString(0),
+                    StepNumber: r.GetInt64(1),
+                    DocumentName: r.IsDBNull(2) ? null : r.GetString(2),
+                    Status: r.GetString(3),
+                    Duration: r.IsDBNull(4) ? null : r.GetTimeSpan(4),
+                    StartDateTime: r.IsDBNull(5) ? null : r.GetDateTime(5),
+                    EndDateTime: r.IsDBNull(6) ? null : r.GetDateTime(6),
+                    SourceRecordCount: r.IsDBNull(7) ? null : r.GetInt32(7),
+                    DocumentRecordCount: r.IsDBNull(8) ? null : r.GetInt32(8),
+                    WorkflowRecordCount: r.IsDBNull(9) ? null : r.GetInt32(9),
+                    FinalRecordCount: r.IsDBNull(10) ? null : r.GetInt32(10),
+                    ExceptionErrorCount: r.IsDBNull(11) ? null : Convert.ToInt16(r.GetValue(11)),
+                    ValidationErrorCount: r.IsDBNull(12) ? null : Convert.ToInt16(r.GetValue(12))
                 ));
             }
 
