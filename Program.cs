@@ -46,8 +46,7 @@
  * 
  * clean up frontend and backend for PROD
  * 
- * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one
- * ExePaths in appsettings.json, // To do: need to get the exec path from here instead!, ask about comment left in appsettings.json since comments are not allowed in JSON
+ * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one --> done
  * 
  * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well
  * need to make it so SQL updates automatically or is the only thing that updates upon a refresh, keep Run button showing Running... status upon a refresh

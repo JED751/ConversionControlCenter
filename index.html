@@ -484,7 +484,7 @@
 
         //Config
         function loadConfigSteps() {
-            if (bulkInProgress) { chk.checked = !chk.checked; return; }
+            if (bulkInProgress) return;
 
             setStatus("Loading steps...", false);
 
