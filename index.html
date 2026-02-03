@@ -363,8 +363,17 @@
         var bulkInProgress = false; //for queueing PUT requests
         var isRunning = false; //for job running state
 
+        var activeTabId = "tab-config"; //tracking which tab is currently active
+
+        //preventing overlapping SQL requests
+        var jobSummaryLoading = false;
+        var jobStepsLoading = false;
+
         //function for switching between tabs
         function showTab(tabId) {
+
+            activeTabId = tabId; //current active tab
+
             //toggle panels
             var panels = document.querySelectorAll(".tabPanel");
             for (var i = 0; i < panels.length; i++) {
@@ -420,7 +429,7 @@
             state.innerHTML = locked ? "<strong>RUNNING</strong> (UI locked)" : "";
         }
 
-        //helper function to color code status valuess
+        //helper function to color code status values
         function tdStatus(status) {
             var cell = document.createElement("td");
             var text = (status || "").trim();
@@ -443,6 +452,11 @@
 
         //Conversion Job Summary
         function loadJobSummary() {
+
+            //checks for SQL requests
+            if (jobSummaryLoading) return;
+            jobSummaryLoading = true;
+
             httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
                 var row = JSON.parse(text); //parsing returned JSON into a row
                 //clearing existing rows
@@ -467,7 +481,10 @@
                 tr.appendChild(td(row.validationErrorCount));
 
                 tbody.appendChild(tr);
+
+                jobSummaryLoading = false; //end of SQL retrieval
             }, function (code, resp) { //error check
+                jobSummaryLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading job summary (" + code + "): " + resp, true);
             });
         }
@@ -553,6 +570,11 @@
 
         //Conversion Job Steps
         function loadJobStepsDetails() {
+
+            //checks for SQL requests
+            if (jobStepsLoading) return;
+            jobStepsLoading = true;
+
             httpRequest("GET", "/api/job/steps", null, function (textSql) {
                 var data = JSON.parse(textSql); //parsing returned JSON into a row
                 //clearing existing rows
@@ -572,7 +594,7 @@
 
                     tr.appendChild(td(row.stepNumber));
                     tr.appendChild(td(row.stepName));
-                    tr.appendChild(td(row.documentName));          
+                    tr.appendChild(td(row.documentName));
                     tr.appendChild(tdStatus(row.status)); //including "Pending" status
                     tr.appendChild(td(row.duration));
                     tr.appendChild(td(row.startDateTime));
@@ -587,7 +609,10 @@
                     tbody.appendChild(tr);
                 }
 
+                jobStepsLoading = false; //end of SQL retrieval
+
             }, function (code, resp) {
+                jobStepsLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
             });
         }
@@ -706,25 +731,40 @@
             httpRequest("POST", "/api/run/start", "{}", function () {
                 setStatus("Run started. UI locked while running.", false);
 
-                var timer = window.setInterval(function () {
+                var timer = window.setInterval(function () { //starting a repeating timer for SQL updates (1 second)
                     httpRequest("GET", "/api/run/status", null, function (txt) {
                         var s = JSON.parse(txt);
-                        if (!s.running) {
-                            window.clearInterval(timer);
+
+                        //keep updating Conversion Job Summary tab during a run
+                        if (s.running && activeTabId === "tab-summary") {
+                            loadJobSummary();
+                            loadJobStepsDetails();
+                        }
+
+                        if (!s.running) { //run has stopped
+                            window.clearInterval(timer); //clearing the timer
                             isRunning = false;
                             setUiLocked(false);
                             setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
 
                             //refresh SQL
                             loadJobSummary();
+                            loadJobStepsDetails();
                             loadTenRecent();
+
+                            //one extra refresh shortly after run finishes to catch final DB writes (1.5 seconds)
+                            window.setTimeout(function () {
+                                loadJobSummary();
+                                loadJobStepsDetails();
+                                loadTenRecent();
+                            }, 1500);
                         }
                     }, function () { });
-                }, 2000);
+                }, 1000);
             }, function (code, resp) {
                 isRunning = false;
                 setUiLocked(false);
-                setStatus("ERROR starting run (" + code + "): " + resp, true);
+                setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
             });
         };
 
