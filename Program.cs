@@ -31,6 +31,7 @@
  *  2. Conversion Jobs Summary Tab --> done
  *  No Run button --> done
  *  rest of the attributes in second table --> done
+ *  add Refresh button Conversion Job Summary that updates SQL manually from user
  *  
  *  3. Last 10 Runs Information "Job History", - show last 10 runs
  *  first return 10 recent results --> done --> done
@@ -44,7 +45,7 @@
  * 
  * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
  * 
- * clean up frontend and backend for PROD
+ * clean up frontend and backend for PROD, for version 1.0
  * 
  * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one --> done
  * 
@@ -54,10 +55,38 @@
  * make it so when clicking Run then second tab is switched to automatically
  * go through CSS links and try to parse out style similar to other website
 
- *   when steps return: these are the steps that ran:
- *   select from conversion step and show 
- *   get clarification from Gabe on this part
+ * todo:
+ * 
+ * add Refresh button Conversion Job Summary that updates SQL manually from user
+ * 
+ * CSS styling:
+ *  style the page with sample CSS shared, no horizontal scrolling in final webpage
+ *  add toggle for development's sake
+ * 
+ * error tables for tab 2
+ *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
+ *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
+ *  
+ *  4th table: SELECT * FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [SystemExceptionLogId]
+ *      exclude ConversionJobId attribute, make sure message and stack trace attribute wraps to give more vertical length than horizontal length
+ *      
+ * make it so when clicking Run then second tab is switched to automatically, instant is fine
+ *
+ *
+ * Tabs Functionality: make sure upon refresh we stay in the same tab
+     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
+     *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+    
 
+   make job ID's hyperlink to lead to page for that individual job (Tab 2)
+ * 
+ * add current DB name after C3 Dashboard - "" within header row 
+ * SQL for that value: SELECT DB_NAME()
+ *
+ * clean up frontend and backend for PROD, for version 1.0
+ * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
+ * 
+ *  
  * Installations Needed:
  * ASP.NET Framework within Visual Studio
  * NuGet Package: Microsoft.Data.SqlClient
@@ -70,7 +99,7 @@ Installations Needed:
     NuGet Package: Microsoft.Data.SqlClient
 */
 
-using Microsoft.Data.SqlClient; //for connecting to ConversionPZD DB
+using Microsoft.Data.SqlClient; //for connecting to ConversionDB
 using System.Data; //for reading query results
 using System.Diagnostics; //for executing CED.DataConversion, launching application in default browser automatically
 
@@ -162,7 +191,7 @@ public class Program
         var builder = WebApplication.CreateBuilder(args); //ASP.NET Core app builder
         var app = builder.Build(); //building the app
 
-        var connStr = builder.Configuration.GetConnectionString("ConversionPZD") ?? throw new InvalidOperationException("Missing connection string for 'ConversionPZD'"); //getting connection string for DB connection
+        var connStr = builder.Configuration.GetConnectionString("ConversionDB") ?? throw new InvalidOperationException("Missing connection string for 'ConversionDB'"); //getting connection string for DB connection
 
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
@@ -170,7 +199,7 @@ public class Program
         //GET endpoint to test SQL connection
         app.MapGet("/api/sql/test", () =>
         {
-            var connStr = builder.Configuration.GetConnectionString("ConversionPZD");
+            var connStr = builder.Configuration.GetConnectionString("ConversionDB");
 
             using var conn = new SqlConnection(connStr);
             conn.Open();
