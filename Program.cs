@@ -51,45 +51,47 @@
  * 
  * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well --> done
  * make it so upon a refresh the current tab stays the same and doesn't default to Config tab
- * need to make it so SQL updates automatically or is the only thing that updates upon a refresh, keep Run button showing Running... status upon a refresh
- * make it so when clicking Run then second tab is switched to automatically
+ * need to make it so SQL updates automatically or is the only thing that updates upon a refresh button hit, keep Run button showing Running... status upon a refresh --> done
+ * make it so when clicking Run then second tab is switched to automatically --> done
  * go through CSS links and try to parse out style similar to other website
 
  * todo:
  * 
- * add Refresh button Conversion Job Summary that updates SQL manually from user
+ * 1.
+ * add Refresh button Conversion Job Summary that updates SQL manually from user --> done
  * 
+ * 2.
  * CSS styling:
  *  style the page with sample CSS shared, no horizontal scrolling in final webpage
- *  add toggle for development's sake
+ *  add toggle for development's sake (or just toggle within actual code)
  * 
- * error tables for tab 2
+ * 3.
+ * error tables for tab 2:
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
  *  4th table: SELECT * FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [SystemExceptionLogId]
  *      exclude ConversionJobId attribute, make sure message and stack trace attribute wraps to give more vertical length than horizontal length
- *      
- * make it so when clicking Run then second tab is switched to automatically, instant is fine
- *
- *
+ * 
+ * 4.
+ * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
+ * 
+ * 5.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
      * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
      *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
-    
-
-   make job ID's hyperlink to lead to page for that individual job (Tab 2)
  * 
+ * 6.
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * 
+ * 7.
  * add current DB name after C3 Dashboard - "" within header row 
- * SQL for that value: SELECT DB_NAME()
+ *  SQL for that value: SELECT DB_NAME()
  *
+ * Final:
  * clean up frontend and backend for PROD, for version 1.0
  * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
  * 
- *  
- * Installations Needed:
- * ASP.NET Framework within Visual Studio
- * NuGet Package: Microsoft.Data.SqlClient
  */
 
 //START Conversion Control Center BACKEND
