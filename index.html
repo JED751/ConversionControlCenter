@@ -182,6 +182,16 @@
                 opacity: 0.6;
             }
 
+        #refreshSqlBtn {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+            #refreshSqlBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+
         /* right aligning values */
         .num {
             text-align: right;
@@ -237,17 +247,16 @@
     <div id="tab-config" class="tabPanel active">
         <h2>Config</h2>
 
-        <!--Run button-->
-        <button id="runBtn" type="button">Run</button>
-        <!--Run button status-->
-        <span id="runState" style="margin-left:10px;"></span>
-
-        <br /><br />
-
+        <!--Enable/ Disable ALL checkbox-->
         <label>
             <input type="checkbox" id="toggleAll" />
             <strong>Enable / Disable All Steps</strong>
         </label>
+
+        <!--Run button-->
+        <button id="runBtn" type="button">Run</button>
+        <!--Run button status-->
+        <span id="runState" style="margin-left:10px;"></span>
 
         <div id="status" class="status">Loading...</div>
 
@@ -267,6 +276,13 @@
     <!--Conversion Job Summary Tab-->
     <div id="tab-summary" class="tabPanel">
         <h2>Conversion Job Summary</h2>
+
+        <!--Refresh SQL button-->
+        <button id="refreshSqlBtn" type="button">Refresh</button>
+        <!--Refresh SQL button status-->
+        <span id="refreshState" style="margin-left:10px;"></span>
+
+        <br /><br />
 
         <!--Conversion Job Summary Table-->
         <table>
@@ -393,8 +409,9 @@
             if (tabId === "tab-config") {
                 loadConfigSteps();
             } else if (tabId === "tab-summary") {
-                loadJobSummary();
-                loadJobStepsDetails();
+                //no longer needed due to implementation of Refresh button, user now controls refresh of table information on this tab
+                //loadJobSummary();
+                //loadJobStepsDetails();
             } else if (tabId === "tab-history") {
                 loadTenRecent();
             }
@@ -720,7 +737,7 @@
             toggleAllSteps(this.checked);
         };
 
-        //function for when Run button is clicked
+        //function for when Run button is clicked and behavior of Run button
         document.getElementById("runBtn").onclick = function () {
             if (isRunning) return;
 
@@ -731,36 +748,25 @@
             httpRequest("POST", "/api/run/start", "{}", function () {
                 setStatus("Run started. UI locked while running.", false);
 
-                var timer = window.setInterval(function () { //starting a repeating timer for SQL updates (1 second)
-                    httpRequest("GET", "/api/run/status", null, function (txt) {
-                        var s = JSON.parse(txt);
+                //switching to the Conversion Job Summary Tab automatically
+                window.setTimeout(function () {
+                    showTab("tab-summary");
+                }, 600);
 
-                        //keep updating Conversion Job Summary tab during a run
-                        if (s.running && activeTabId === "tab-summary") {
-                            loadJobSummary();
-                            loadJobStepsDetails();
-                        }
+                httpRequest("GET", "/api/run/status", null, function (txt) {
+                    var s = JSON.parse(txt); //run information JSON
 
-                        if (!s.running) { //run has stopped
-                            window.clearInterval(timer); //clearing the timer
-                            isRunning = false;
-                            setUiLocked(false);
-                            setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
+                    if (!s.running) { //run has stopped
+                        isRunning = false;
+                        setUiLocked(false);
+                        setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
 
-                            //refresh SQL
-                            loadJobSummary();
-                            loadJobStepsDetails();
-                            loadTenRecent();
-
-                            //one extra refresh shortly after run finishes to catch final DB writes (1.5 seconds)
-                            window.setTimeout(function () {
-                                loadJobSummary();
-                                loadJobStepsDetails();
-                                loadTenRecent();
-                            }, 1500);
-                        }
-                    }, function () { });
-                }, 1000);
+                        //refresh all Run button relevant SQL
+                        loadJobSummary();
+                        loadJobStepsDetails();
+                        loadTenRecent();
+                    }
+                }, function () { });
             }, function (code, resp) {
                 isRunning = false;
                 setUiLocked(false);
@@ -768,11 +774,43 @@
             });
         };
 
-        //comment out these three to only show SQL after Run button is executed in function directly above:
-        //loadJobSummary();
-        //loadSteps();
-        //loadTenRecent();
+        //behavior of refresh button
+        function refreshSummarySql() { //refresh BOTH SQL tables on Conversion Job Summary Tab
 
+            //update refresh status
+            var s = document.getElementById("refreshState");
+            if (s) s.textContent = "Refreshing...";
+
+            //refresh the two tables
+            loadJobSummary();
+            loadJobStepsDetails();
+
+            //refresh complete
+            window.setTimeout(function () {
+                if (s) s.textContent = "";
+            }, 300);
+        }
+
+        //function for when Refresh button is clicked
+        document.getElementById("refreshSqlBtn").onclick = function () {
+            refreshSummarySql();
+        };
+
+        //function for keeping Run button status always accurate
+        function syncRunState() {
+            //GET function to return status of run button
+            httpRequest("GET", "/api/run/status", null, function (txt) {
+                var s = JSON.parse(txt);
+                isRunning = !!s.running;
+                setUiLocked(isRunning);
+
+                if (isRunning) { //keep UI locked while Run is in progress
+                    setStatus("Run in progress (detected). UI locked.", false);
+                }
+            }, function () { });
+        }
+
+        syncRunState(); //keep Run button status accurate upon an initial page load or refresh
         showTab("tab-config"); //default tab, loads only config data
     </script>
 </body>
