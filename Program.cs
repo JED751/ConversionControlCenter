@@ -90,6 +90,8 @@
  *
  * potential addition(s):
  * add a status message when conversion exe is connected to
+ * add a "Run Complete!" message on second tab
+ * keep final reload of tables after Run is done? --> ask if necessary/useful
  *
  * Final:
  * clean up frontend and backend for PROD, for version 1.0
