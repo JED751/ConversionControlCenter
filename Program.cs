@@ -88,6 +88,9 @@
  * add current DB name after C3 Dashboard - "" within header row 
  *  SQL for that value: SELECT DB_NAME()
  *
+ * potential addition(s):
+ * add a status message when conversion exe is connected to
+ *
  * Final:
  * clean up frontend and backend for PROD, for version 1.0
  * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
