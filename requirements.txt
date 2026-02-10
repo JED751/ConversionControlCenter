@@ -57,3 +57,322 @@
  * ASP.NET Framework within Visual Studio
  * NuGet Package: Microsoft.Data.SqlClient
  */
+
+
+CSS: 2/10/26
+
+<style>
+            /* ---------- Base / Page ---------- */
+            :root {
+                --bg: #f5f7fb;
+                --card: #ffffff;
+                --text: #1f2937;
+                --muted: #6b7280;
+                --border: #e5e7eb;
+                --border2: #dbe2ea;
+                --nav: #173a5b; /* dark blue bar */
+                --navActive: #2b6cb0; /* active tab/button */
+                --navHover: #1f4f7a;
+                --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: "Mulish","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+                font-size: 13px;
+            }
+
+            /* ---------- Header ---------- */
+            #headerRow {
+                background: var(--card);
+                padding: 14px 16px;
+                border-bottom: 1px solid var(--border);
+            }
+
+                #headerRow h1 {
+                    margin: 0;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+
+            /* ---------- Tabs Bar ---------- */
+            #tabs {
+                margin: 0 !important; /* override inline margin */
+                padding: 8px 12px;
+                background: var(--nav);
+                border-bottom: 1px solid rgba(255,255,255,.08);
+                display: flex;
+                gap: 8px;
+            }
+
+            .tabBtn {
+                border: none;
+                background: transparent;
+                color: rgba(255,255,255,.85);
+                padding: 7px 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 12px;
+                transition: background .15s ease, color .15s ease, transform .05s ease;
+            }
+
+                .tabBtn:hover {
+                    background: rgba(255,255,255,.10);
+                    color: #fff;
+                }
+
+                .tabBtn:active {
+                    transform: translateY(1px);
+                }
+
+                .tabBtn.active {
+                    background: var(--navActive);
+                    color: #fff;
+                    box-shadow: 0 1px 0 rgba(0,0,0,.12) inset;
+                }
+
+            /* ---------- Panels / Layout ---------- */
+            .tabPanel {
+                display: none;
+                padding: 16px;
+            }
+
+                .tabPanel.active {
+                    display: block;
+                }
+
+                    .tabPanel.active > h2:first-of-type {
+                        margin-top: 0;
+                    }
+
+                .tabPanel.active {
+                    max-width: 1400px;
+                    margin: 14px auto 24px auto;
+                    background: var(--card);
+                    border: 1px solid var(--border);
+                    border-radius: 10px;
+                    box-shadow: var(--shadow);
+                }
+
+            /* Headings */
+            h2 {
+                margin: 0 0 12px 0;
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            /* ---------- Status Banner ---------- */
+            .status {
+                margin: 12px 0;
+                padding: 10px 12px;
+                background: #f8fafc;
+                border: 1px solid var(--border2);
+                border-radius: 8px;
+                color: var(--muted);
+            }
+
+                .status.error {
+                    color: #b00020;
+                    border-color: rgba(176,0,32,.25);
+                    background: rgba(176,0,32,.05);
+                }
+
+            /* ---------- Buttons (Run + future Refresh) ---------- */
+            #runBtn {
+                padding: 7px 12px;
+                border-radius: 7px;
+                border: 1px solid rgba(255,255,255,.18);
+                background: var(--navActive);
+                color: #fff;
+                font-weight: 700;
+                font-size: 12px;
+                cursor: pointer;
+                transition: filter .15s ease, transform .05s ease;
+            }
+
+                #runBtn:hover {
+                    filter: brightness(1.05);
+                }
+
+                #runBtn:active {
+                    transform: translateY(1px);
+                }
+
+                #runBtn:disabled {
+                    cursor: not-allowed;
+                    opacity: 0.6;
+                }
+
+            /* ---------- Checkbox row (Enable/Disable All + Run) ---------- */
+            #tab-config label {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin: 6px 0 10px 0;
+                user-select: none;
+            }
+
+            /* ---------- Tables ---------- */
+            table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0;
+                background: #fff;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                overflow: hidden; /* keeps rounded corners clean */
+                margin-top: 10px;
+            }
+
+            thead th {
+                background: #f6f8fb;
+                color: #334155;
+                font-weight: 700;
+                font-size: 12px;
+                padding: 10px 10px;
+                border-bottom: 1px solid var(--border);
+                white-space: nowrap;
+            }
+
+            tbody td {
+                padding: 9px 10px;
+                border-bottom: 1px solid #eef2f7;
+                vertical-align: top;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 260px;
+            }
+
+            tbody tr:last-child td {
+                border-bottom: none;
+            }
+
+            /* zebra + hover */
+            tbody tr:nth-child(even) td {
+                background: #fbfdff;
+            }
+
+            tbody tr:hover td {
+                background: #f3f7ff;
+            }
+
+            /* ---------- Right aligning values (keep your functionality) ---------- */
+            .num {
+                text-align: right;
+            }
+
+            /* ---------- Color coding statuses (keep your functionality) ---------- */
+            .status-completed {
+                background-color: #d4edda !important;
+            }
+
+            .status-running {
+                background-color: #fff3cd !important;
+            }
+
+            .status-failed {
+                background-color: #f8d7da !important;
+            }
+
+            /* Make the colored status cells look a bit nicer without changing colors */
+            .status-completed,
+            .status-running,
+            .status-failed {
+                border-radius: 6px;
+                font-weight: 700;
+            }
+
+            /* Keep Pending / anything else plain (no special class added) */
+
+            /* ---------- Small spacing polish ---------- */
+            #runState {
+                color: var(--muted);
+                font-size: 12px;
+            }
+
+            /* header row for tab 2: title left, refresh right */
+            .sectionHeader {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 10px;
+            }
+
+            /* refresh button styling */
+            #refreshBtn {
+                padding: 6px 12px;
+                border: 1px solid #cfd8e3;
+                background: #fff;
+                border-radius: 6px;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 13px;
+                line-height: 1;
+            }
+
+                #refreshBtn:hover {
+                    background: #f6f9fc;
+                }
+
+                #refreshBtn:disabled {
+                    cursor: not-allowed;
+                    opacity: 0.75;
+                }
+
+                /* spinner (hidden unless loading) */
+                #refreshBtn .spinner {
+                    width: 12px;
+                    height: 12px;
+                    border: 2px solid rgba(0,0,0,0.20);
+                    border-top-color: rgba(0,0,0,0.65);
+                    border-radius: 50%;
+                    display: none;
+                    animation: spin 0.8s linear infinite;
+                }
+
+                /* when loading: show spinner, keep label the same */
+                #refreshBtn.loading .spinner {
+                    display: inline-block;
+                }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+
+
+            /*                OLD:
+    */ /* right aligning values */
+            /*.num {
+                        text-align: right;
+                    }*/
+
+            /* color coding statuses */
+            /*.status-completed {
+                        background-color: #d4edda;
+                    }
+
+                    .status-running {
+                        background-color: #fff3cd;
+                    }
+
+                    .status-failed {
+                        background-color: #f8d7da;
+                    }*/
+
+
+</style>
