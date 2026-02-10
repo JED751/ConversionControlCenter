@@ -64,9 +64,14 @@
  * CSS styling:
  *  style the page with sample CSS shared, no horizontal scrolling in final webpage
  *  add toggle for development's sake (or just toggle within actual code)
- * 
+ *  all tables: left justify
+ *  table 1 tab 1: make columns more narrow
+ *  make Refresh button look like Run button
+ *  Exception and Validation on Table 1 Tab 2 need to be right justified
+ *  
  * 3.
  * error tables for tab 2:
+ * refresh exacly like Tables 1 and 2 do on Tab 2
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
@@ -81,20 +86,44 @@
      * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
      *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
  * 
- * 6.
- *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * 6. 
+ * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
+ *  dont need:
+ *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
+    SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
+ 
+
+    UPDATE	[Log].[ConversionJob]
+    SET		[Status] = 'Failed - Unhandled Exception',
+		    [EndDateTime] = GETDATE()
+    WHERE	[ConversionJobId] = @ConversionJobId
+		    AND [Status] = 'Running'
+ 
+    UPDATE	[Log].[ConversionJobStep]
+    SET		[Status] = 'Failed - Unhandled Exception',
+		    [EndDateTime] = GETDATE()
+    WHERE	[ConversionJobId] = @ConversionJobId
+		    AND [Status] = 'Running'
  * 
  * 7.
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * 
+ * 8.
  * add current DB name after C3 Dashboard - "" within header row 
  *  SQL for that value: SELECT DB_NAME()
  *
+ *
+ * 
+ * 
  * potential addition(s):
- * add a status message when conversion exe is connected to
- * add a "Run Complete!" message on second tab
- * keep final reload of tables after Run is done? --> ask if necessary/useful
+ * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
+ * reset Failed jobs:
+ * 
+ * 
  *
  * Final:
  * clean up frontend and backend for PROD, for version 1.0
+ * search for all "ConversionPZD" --> should ONLY live in appsettings.json
  * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
  * 
  */
