@@ -7,304 +7,297 @@
 
     <!--CSS styling-->
     <style>
-/*           Base page styling
-*/
-
-                :root {
-                    --nav-bg: #173a63;
-                    --nav-bg-2: #0f2f55;
-                    --tab-text: #e7eef7;
-                    --tab-muted: rgba(255,255,255,0.75);
-                    --tab-active-bg: #1f6fbf;
-                    --page-bg: #f5f6f8;
-                    --panel-bg: #ffffff;
-                    --border: #d9dee6;
-                    --text: #222;
-                    --muted: #666;
-                    --shadow: 0 2px 10px rgba(0,0,0,0.06);
-                }
-
-                /* page */
-                body {
-                    margin: 0;
-                    background: var(--page-bg);
-                    color: var(--text);
-                    font-family: "Segoe UI", Arial, sans-serif;
-                    font-size: 13px;
-                }
-
-                    /* main content padding */
-                    body > *:not(#topNav) {
-                        padding-left: 18px;
-                        padding-right: 18px;
-                    }
-
-/*           Header / Title
-*/
-
-                #headerRow {
-                    padding-top: 14px;
-                    padding-bottom: 6px;
-                }
-
-                h1 {
-                    font-size: 25px;
-                    font-weight: 600;
-                    margin: 0;
-                    color: #111;
-                }
-
-                h2 {
-                    font-size: 22px;
-                    font-weight: 600;
-                    margin: 18px 0 10px 0;
-                    color: #111;
-                }
-
-
-/*           Tabs (top bar style)
-*/
-
-                #tabs {
-                    margin: 0;
-                    padding: 0;
-                    background: var(--nav-bg);
-                    border-bottom: 1px solid rgba(255,255,255,0.15);
-                    display: flex;
-                    gap: 10px;
-                    align-items: center;
-                    padding: 10px 18px;
-                }
-
-                /* tab buttons */
-                .tabBtn {
-                    background: transparent;
-                    border: none;
-                    color: var(--tab-muted);
-                    font-size: 13px;
-                    font-weight: 600;
-                    padding: 8px 12px;
-                    border-radius: 6px;
-                    cursor: pointer;
-                    transition: background 0.12s ease, color 0.12s ease;
-                }
-
-                    .tabBtn:hover {
-                        background: rgba(255,255,255,0.08);
-                        color: var(--tab-text);
-                    }
-
-                    .tabBtn.active {
-                        background: var(--tab-active-bg);
-                        color: #fff;
-                    }
-
-
-/*           Panels (tab content)
-*/
-
-                .tabPanel {
-                    display: none;
-                    margin-top: 16px;
-                    background: var(--panel-bg);
-                    border: 1px solid var(--border);
-                    border-radius: 10px;
-                    box-shadow: var(--shadow);
-                    padding: 16px;
-                }
-
-                    .tabPanel.active {
-                        display: block;
-                    }
-
-
-/*           Status box
-*/
-
-                .status {
-                    margin: 12px 0;
-                    padding: 10px 12px;
-                    background: #f8fafc;
-                    border: 1px solid var(--border);
-                    border-radius: 8px;
-                    color: #333;
-                }
-
-                    .status.error {
-                        background: #fff2f2;
-                        border-color: #f0b3b3;
-                        color: #9b1c1c;
-                    }
-
-
-/*           Buttons
-*/
-
-                #runBtn {
-                    padding: 8px 14px;
-                    border: 1px solid #2f6fad;
-                    background: #2f6fad;
-                    color: #fff;
-                    font-weight: 600;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    transition: transform 0.05s ease, opacity 0.12s ease;
-                }
-
-                    #runBtn:hover {
-                        opacity: 0.92;
-                    }
-
-                    #runBtn:active {
-                        transform: translateY(1px);
-                    }
-
-                    #runBtn:disabled {
-                        cursor: not-allowed;
-                        opacity: 0.55;
-                    }
-
-        #refreshSqlBtn {
-            padding: 8px 14px;
-            border: 1px solid #2f6fad;
-            background: #2f6fad;
-            color: #fff;
-            font-weight: 600;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: transform 0.05s ease, opacity 0.12s ease;
+        :root {
+            --bg: #f5f7fb;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --border2: #dbe2ea;
+            --nav: #173a5b;
+            --navActive: #2b6cb0;
+            --navHover: #1f4f7a;
+            --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
         }
 
-            #refreshSqlBtn:hover {
-                opacity: 0.92;
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Mulish","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+            font-size: 13px;
+        }
+
+        #headerRow {
+            background: var(--card);
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+            #headerRow h1 {
+                margin: 0;
+                font-size: 20px;
+                font-weight: 700;
             }
 
-            #refreshSqlBtn:active {
+        #tabs {
+            margin: 0 !important;
+            padding: 8px 12px;
+            background: var(--nav);
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            display: flex;
+            gap: 8px;
+        }
+
+        .tabBtn {
+            border: none;
+            background: transparent;
+            color: rgba(255,255,255,.85);
+            padding: 7px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: background .15s ease, color .15s ease, transform .05s ease;
+        }
+
+            .tabBtn:hover {
+                background: rgba(255,255,255,.10);
+                color: #fff;
+            }
+
+            .tabBtn:active {
                 transform: translateY(1px);
             }
 
-            #refreshSqlBtn:disabled {
-                cursor: not-allowed;
-                opacity: 0.55;
+            .tabBtn.active {
+                background: var(--navActive);
+                color: #fff;
+                box-shadow: 0 1px 0 rgba(0,0,0,.12) inset;
             }
-              
 
-/*           Checkbox row (Enable/Disable All)
-*/
-        label {
+        .tabPanel {
+            display: none;
+            padding: 16px;
+        }
+
+            .tabPanel.active {
+                display: block;
+            }
+
+                .tabPanel.active > h2:first-of-type {
+                    margin-top: 0;
+                }
+
+            .tabPanel.active {
+                max-width: 1400px;
+                margin: 14px auto 24px auto;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                box-shadow: var(--shadow);
+            }
+
+        h2 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .status {
+            margin: 12px 0;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            color: var(--muted);
+        }
+
+            .status.error {
+                color: #b00020;
+                border-color: rgba(176,0,32,.25);
+                background: rgba(176,0,32,.05);
+            }
+
+        #runBtn {
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,.18);
+            background: var(--navActive);
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            transition: filter .15s ease, transform .05s ease;
+        }
+
+            #runBtn:hover {
+                filter: brightness(1.05);
+            }
+
+            #runBtn:active {
+                transform: translateY(1px);
+            }
+
+            #runBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+
+        #tab-config label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0 10px 0;
             user-select: none;
         }
 
-                #toggleAll {
-                    transform: translateY(1px);
-                }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        thead th {
+            background: #f6f8fb;
+            color: #334155;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 10px 10px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #eef2f7;
+            vertical-align: top;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 260px;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:nth-child(even) td {
+            background: #fbfdff;
+        }
+
+        tbody tr:hover td {
+            background: #f3f7ff;
+        }
+
+        .num {
+            text-align: right;
+        }
+
+        .status-completed {
+            background-color: #d4edda !important;
+        }
+
+        .status-running {
+            background-color: #fff3cd !important;
+        }
+
+        .status-failed {
+            background-color: #f8d7da !important;
+        }
+
+        .status-completed,
+        .status-running,
+        .status-failed {
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        #runState {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .sectionHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        #refreshBtn {
+            padding: 6px 12px;
+            border: 1px solid #cfd8e3;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            line-height: 1;
+        }
+
+            #refreshBtn:hover {
+                background: #f6f9fc;
+            }
+
+            #refreshBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.75;
+            }
+
+            #refreshBtn .spinner {
+                width: 12px;
+                height: 12px;
+                border: 2px solid rgba(0,0,0,0.20);
+                border-top-color: rgba(0,0,0,0.65);
+                border-radius: 50%;
+                display: none;
+                animation: spin 0.8s linear infinite;
+            }
+
+            #refreshBtn.loading .spinner {
+                display: inline-block;
+            }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
 
 
-/*           Tables
-*/
 
-                table {
-                    width: 100%;
-                    border-collapse: separate;
-                    border-spacing: 0;
-                    background: #fff;
-                    border: 1px solid var(--border);
-                    border-radius: 10px;
-                    overflow: hidden;
-                }
+        /*                OLD:
+        */ /* right aligning values */
+        /*.num {
+                            text-align: right;
+                        }*/
 
-                /* header */
-                th {
-                    background: #f3f5f8;
-                    color: #222;
-                    text-align: left;
-                    font-weight: 600;
-                    font-size: 12.5px;
-                    padding: 10px 10px;
-                    border-bottom: 1px solid var(--border);
-                }
+        /* color coding statuses */
+        /*.status-completed {
+                            background-color: #d4edda;
+                        }
 
-                /* cells */
-                td {
-                    padding: 9px 10px;
-                    border-bottom: 1px solid #edf0f4;
-                    color: #222;
-                    vertical-align: middle;
-                }
+                        .status-running {
+                            background-color: #fff3cd;
+                        }
 
-                /* last row border removal */
-                tbody tr:last-child td {
-                    border-bottom: none;
-                }
-
-                /* subtle zebra striping */
-                tbody tr:nth-child(even) td {
-                    background: #fbfcfe;
-                }
-
-                /* hover */
-                tbody tr:hover td {
-                    background: #f1f7ff;
-                }
-
-
-/*           Right-align numeric cells
-*/
-
-                .num {
-                    text-align: right;
-                    font-variant-numeric: tabular-nums;
-                }
-
-
-/*           Status coloring
-*/
-
-                .status-completed {
-                    background-color: #d4edda !important;
-                }
-
-                .status-running {
-                    background-color: #fff3cd !important;
-                }
-
-                .status-failed {
-                    background-color: #f8d7da !important;
-                }
-
-/*          Small text tweaks
-*/
-                #runState {
-                    font-weight: 600;
-                    color: #444;
-                }
-
-                hr {
-                    border: none;
-                    border-top: 1px solid var(--border);
-                    margin: 14px 0;
-                }
-
-
-
-/*                OLD:
-*/                /* right aligning values */
-                /*.num {
-                    text-align: right;
-                }*/
-
-                /* color coding statuses */
-                /*.status-completed {
-                    background-color: #d4edda;
-                }
-
-                .status-running {
-                    background-color: #fff3cd;
-                }
-
-                .status-failed {
-                    background-color: #f8d7da;
-                }*/
+                        .status-failed {
+                            background-color: #f8d7da;
+                        }*/
 
 
     </style>
@@ -355,12 +348,19 @@
 
     <!--Conversion Job Summary Tab-->
     <div id="tab-summary" class="tabPanel">
-        <h2>Conversion Job Summary</h2>
 
-        <!--Refresh SQL button-->
-        <button id="refreshSqlBtn" type="button">Refresh</button>
-        <!--Refresh SQL button status-->
-        <span id="refreshState" style="margin-left:10px;"></span>
+        <div class="sectionHeader">
+            <h2>Conversion Job Summary</h2>
+
+            <!--Refresh SQL button-->
+            <button id="refreshBtn" type="button">
+                <span class="btnText">Refresh</span>
+                <span class="spinner" aria-hidden="true"></span>
+            </button>
+
+            <!--Refresh SQL button status
+            <span id="refreshState" style="margin-left:10px;"></span>-->
+        </div>
 
         <br /><br />
 
@@ -380,6 +380,8 @@
             </thead>
             <tbody id="jobSummaryBody"></tbody>
         </table>
+
+        <br /><br />
 
         <h2>Conversion Job Steps</h2>
 
@@ -456,8 +458,10 @@
             xhr.send(body ? body : null);
         }
 
+        //globals
         var bulkInProgress = false; //for queueing PUT requests
         var isRunning = false; //for job running state
+        var uiLocked = false; //tracks whether the UI should be locked (disabled)
 
         var activeTabId = "tab-config"; //tracking which tab is currently active
 
@@ -507,6 +511,7 @@
 
         //helper function to lock UI while job runs
         function setUiLocked(locked) {
+            uiLocked = locked; //update global variable
 
             //lock/unlock all step checkboxes
             var stepChecks = document.querySelectorAll("#configStepsBody input[type=checkbox]");
@@ -541,6 +546,9 @@
                     cell.className = "status-running";
                     break;
                 case "Failed":
+                    cell.className = "status-failed";
+                    break;
+                case "Failed - Unhandled Exception":
                     cell.className = "status-failed";
                     break;
             }
@@ -629,6 +637,8 @@
                         chk.checked = step.enabled === true;
                         chk.dataset.stepName = step.stepName;
 
+                        chk.disabled = uiLocked; //keep checkboxes disabled to user during a Run when table is reloaded
+
                         chk.onclick = function () {
                             if (isRunning) { chk.checked = !chk.checked; return; } //if a checkbox is somehow clicked during a Run, revert the value back, should be impossible however due to UI lock during Run
 
@@ -709,7 +719,6 @@
                 }
 
                 jobStepsLoading = false; //end of SQL retrieval
-
             }, function (code, resp) {
                 jobStepsLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
@@ -888,22 +897,40 @@
         }
 
         //function for when Refresh button is clicked
-        document.getElementById("refreshSqlBtn").onclick = function () {
+        document.getElementById("refreshBtn").onclick = function () {
 
-            //update refresh status
-            var s = document.getElementById("refreshState");
-            if (s) s.textContent = "Refreshing...";
+            if (jobSummaryLoading || jobStepsLoading) return;
+
+            ////update refresh status
+            //var s = document.getElementById("refreshState");
+            //if (s) s.textContent = "Refreshing...";
 
             //refresh the two tables
             loadJobSummary();
             loadJobStepsDetails();
 
             //refresh complete
-            window.setTimeout(function () {
-                if (s) s.textContent = "";
-            }, 300);
+            //window.setTimeout(function () {
+            //    if (s) s.textContent = "";
+            //}, 300);
+            var check = window.setInterval(function () {
+                if (!jobSummaryLoading && !jobStepsLoading) {
+                    window.clearInterval(check);
+                    setRefreshBtnLoading(false);
+                }
+            }, 100);
 
         };
+
+        function setRefreshBtnLoading(isLoading) {
+            var btn = document.getElementById("refreshBtn");
+            if (!btn) return;
+
+            btn.disabled = isLoading;
+            if (isLoading) btn.classList.add("loading");
+            else btn.classList.remove("loading");
+        }
+
 
         syncRunState(); //keep Run button status accurate upon an initial page load or refresh
         showTab("tab-config"); //default tab, loads only config data
