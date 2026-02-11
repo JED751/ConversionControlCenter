@@ -64,10 +64,13 @@
  * CSS styling:
  *  style the page with sample CSS shared, no horizontal scrolling in final webpage
  *  add toggle for development's sake (or just toggle within actual code)
- *  all tables: left justify
- *  table 1 tab 1: make columns more narrow
- *  make Refresh button look like Run button
- *  Exception and Validation on Table 1 Tab 2 need to be right justified
+ *  all tables: left justify --> almost done, put status back under Enable ALL checkbox
+ *  table 1 tab 1: make columns more narrow --> done
+ *  make Refresh button look like Run button --> done
+ *  Exception and Validation on Table 1 Tab 2 need to be right justified --> done
+ *  for new error tables:
+ *      ensure tables do not overlap outside of white background box
+ *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title
  *  
  * 3.
  * error tables for tab 2:
