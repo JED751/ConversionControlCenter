@@ -20,9 +20,9 @@
             --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
         }
 
-        * {
+/*        * {
             box-sizing: border-box;
-        }
+        }*/
 
         body {
             margin: 0;
@@ -41,7 +41,7 @@
 
             #headerRow h1 {
                 margin: 0;
-                font-size: 20px;
+                font-size: 22px;
                 font-weight: 700;
             }
 
@@ -96,26 +96,31 @@
 
             .tabPanel.active {
                 max-width: 1400px;
-                margin: 14px auto 24px auto;
+                margin: 14px 0 24px 16px;
                 background: var(--card);
                 border: 1px solid var(--border);
                 border-radius: 10px;
                 box-shadow: var(--shadow);
             }
 
+
         h2 {
             margin: 0 0 12px 0;
-            font-size: 16px;
+            font-size: 20px;
             font-weight: 700;
         }
 
         .status {
+            display: inline-block;
+            width: auto;
+            max-width: 100%;
             margin: 12px 0;
             padding: 10px 12px;
             background: #f8fafc;
             border: 1px solid var(--border2);
             border-radius: 8px;
             color: var(--muted);
+            white-space: nowrap;
         }
 
             .status.error {
@@ -123,6 +128,8 @@
                 border-color: rgba(176,0,32,.25);
                 background: rgba(176,0,32,.05);
             }
+
+
 
         #runBtn {
             padding: 7px 12px;
@@ -158,7 +165,9 @@
         }
 
         table {
-            width: 100%;
+            width: auto;
+            max-width: 100%;
+            display: inline-table;
             border-collapse: separate;
             border-spacing: 0;
             background: #fff;
@@ -233,36 +242,43 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 10px;
+            
         }
 
         #refreshBtn {
-            padding: 6px 12px;
-            border: 1px solid #cfd8e3;
-            background: #fff;
-            border-radius: 6px;
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,.18);
+            background: var(--navActive);
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
             cursor: pointer;
+            transition: filter .15s ease, transform .05s ease;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            font-size: 13px;
             line-height: 1;
         }
 
             #refreshBtn:hover {
-                background: #f6f9fc;
+                filter: brightness(1.05);
+            }
+
+            #refreshBtn:active {
+                transform: translateY(1px);
             }
 
             #refreshBtn:disabled {
                 cursor: not-allowed;
-                opacity: 0.75;
+                opacity: 0.6;
             }
 
             #refreshBtn .spinner {
                 width: 12px;
                 height: 12px;
-                border: 2px solid rgba(0,0,0,0.20);
-                border-top-color: rgba(0,0,0,0.65);
+                border: 2px solid rgba(255,255,255,0.35);
+                border-top-color: rgba(255,255,255,0.95);
                 border-radius: 50%;
                 display: none;
                 animation: spin 0.8s linear infinite;
@@ -278,6 +294,9 @@
             }
         }
 
+        #toggleAllLabel {
+            padding: 0px 5px 0px 0px;
+        }
 
 
         /*                OLD:
@@ -316,12 +335,15 @@
         <button class="tabBtn" data-tab="tab-history">Job History (Last 10)</button>
     </div>
 
-    <!--Config Tab-->
+    <!--Config Tab (Tab 1)-->
     <div id="tab-config" class="tabPanel active">
-        <h2>Config</h2>
+        <div class="sectionHeader">
+            <h2>Config</h2>
+            <div id="status" class="status">Loading...</div>
+        </div>
 
         <!--Enable/ Disable ALL checkbox-->
-        <label>
+        <label id="toggleAllLabel">
             <input type="checkbox" id="toggleAll" />
             <strong>Enable / Disable All Steps</strong>
         </label>
@@ -331,7 +353,7 @@
         <!--Run button status-->
         <span id="runState" style="margin-left:10px;"></span>
 
-        <div id="status" class="status">Loading...</div>
+        <br /><br />
 
         <!--Config Table-->
         <table>
@@ -346,7 +368,7 @@
         </table>
     </div>
 
-    <!--Conversion Job Summary Tab-->
+    <!--Conversion Job Summary Tab (Tab 2)-->
     <div id="tab-summary" class="tabPanel">
 
         <div class="sectionHeader">
@@ -357,9 +379,6 @@
                 <span class="btnText">Refresh</span>
                 <span class="spinner" aria-hidden="true"></span>
             </button>
-
-            <!--Refresh SQL button status
-            <span id="refreshState" style="margin-left:10px;"></span>-->
         </div>
 
         <br /><br />
@@ -409,7 +428,7 @@
         </table>
     </div>
 
-    <!--Job History Tab (10 Most Recent Runs) Tab-->
+    <!--Job History Tab (10 Most Recent Runs) Tab (Tab 3)-->
     <div id="tab-history" class="tabPanel">
         <h2>Job History Tab (10 Most Recent Runs)</h2>
 
@@ -528,7 +547,7 @@
             btn.disabled = locked; //locking button now showing "Running..."
 
             var state = document.getElementById("runState");
-            state.innerHTML = locked ? "<strong>RUNNING</strong> (UI locked)" : "";
+            state.innerHTML = locked ? "(UI locked)" : "";
         }
 
         //helper function to color code status values
@@ -582,8 +601,8 @@
                 tr.appendChild(td(row.startDateTime));
                 tr.appendChild(td(row.endDateTime));
                 tr.appendChild(td(row.executedBy));
-                tr.appendChild(td(row.exceptionErrorCount));
-                tr.appendChild(td(row.validationErrorCount));
+                tr.appendChild(tdNum(row.exceptionErrorCount));
+                tr.appendChild(tdNum(row.validationErrorCount));
 
                 tbody.appendChild(tr);
 
@@ -750,8 +769,8 @@
                     tr.appendChild(td(row.startDateTime));
                     tr.appendChild(td(row.endDateTime));
                     tr.appendChild(td(row.executedBy));
-                    tr.appendChild(td(row.exceptionErrorCount));
-                    tr.appendChild(td(row.validationErrorCount));
+                    tr.appendChild(tdNum(row.exceptionErrorCount));
+                    tr.appendChild(tdNum(row.validationErrorCount));
 
                     tbody.appendChild(tr);
                 }
@@ -899,20 +918,13 @@
         //function for when Refresh button is clicked
         document.getElementById("refreshBtn").onclick = function () {
 
-            if (jobSummaryLoading || jobStepsLoading) return;
-
-            ////update refresh status
-            //var s = document.getElementById("refreshState");
-            //if (s) s.textContent = "Refreshing...";
+            if (jobSummaryLoading || jobStepsLoading) return; //prevent double refreshes
 
             //refresh the two tables
             loadJobSummary();
             loadJobStepsDetails();
 
-            //refresh complete
-            //window.setTimeout(function () {
-            //    if (s) s.textContent = "";
-            //}, 300);
+            //refresh complete, set the Refresh button back to normal behavior
             var check = window.setInterval(function () {
                 if (!jobSummaryLoading && !jobStepsLoading) {
                     window.clearInterval(check);
@@ -922,7 +934,10 @@
 
         };
 
+        //function to update the status of the Refresh button
         function setRefreshBtnLoading(isLoading) {
+
+            //get the refresh button
             var btn = document.getElementById("refreshBtn");
             if (!btn) return;
 
