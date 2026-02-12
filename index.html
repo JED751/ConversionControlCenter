@@ -20,7 +20,7 @@
             --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
         }
 
-/*        * {
+        /*        * {
             box-sizing: border-box;
         }*/
 
@@ -114,8 +114,8 @@
             display: inline-block;
             width: auto;
             max-width: 100%;
-            margin: 12px 0;
-            padding: 10px 12px;
+            margin: 0px 0;
+            padding: 5px 8px;
             background: #f8fafc;
             border: 1px solid var(--border2);
             border-radius: 8px;
@@ -138,7 +138,7 @@
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
-            font-size: 12px;
+            font-size: 14px;
             cursor: pointer;
             transition: filter .15s ease, transform .05s ease;
         }
@@ -154,6 +154,7 @@
             #runBtn:disabled {
                 cursor: not-allowed;
                 opacity: 0.6;
+                pointer-events: none;
             }
 
         #tab-config label {
@@ -242,7 +243,6 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            
         }
 
         #refreshBtn {
@@ -252,7 +252,7 @@
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
-            font-size: 12px;
+            font-size: 14px;
             cursor: pointer;
             transition: filter .15s ease, transform .05s ease;
             display: inline-flex;
@@ -295,30 +295,29 @@
         }
 
         #toggleAllLabel {
-            padding: 0px 5px 0px 0px;
+            padding: 5.5px 8px;
+            margin: 0px 7px 5px 0px;
+            font-size: 14px;
+            border: 1px solid;
+            border-radius: 7px;
+            cursor: pointer;
+            transform: translateY(2px);
         }
 
+            #toggleAllLabel:active {
+                transform: translateY(1px);
+            }
 
-        /*                OLD:
-        */ /* right aligning values */
-        /*.num {
-                            text-align: right;
-                        }*/
+            #toggleAllLabel:has(#toggleAll:disabled) {
+                cursor: not-allowed;
+                opacity: 0.6;
+                pointer-events: none;
+            }
 
-        /* color coding statuses */
-        /*.status-completed {
-                            background-color: #d4edda;
-                        }
-
-                        .status-running {
-                            background-color: #fff3cd;
-                        }
-
-                        .status-failed {
-                            background-color: #f8d7da;
-                        }*/
-
-
+        #toggleAll:disabled {
+            cursor: not-allowed;
+            pointer-events: none;
+        }
     </style>
 </head>
 
@@ -337,23 +336,26 @@
 
     <!--Config Tab (Tab 1)-->
     <div id="tab-config" class="tabPanel active">
-        <div class="sectionHeader">
-            <h2>Config</h2>
-            <div id="status" class="status">Loading...</div>
-        </div>
+        <h2>Config</h2>
 
         <!--Enable/ Disable ALL checkbox-->
         <label id="toggleAllLabel">
             <input type="checkbox" id="toggleAll" />
-            <strong>Enable / Disable All Steps</strong>
+            <!--<input style="transform: translateY(2px);" type="checkbox" id="toggleAll" />-->
+            <strong style="margin-left: -7px; transform: translateY(-1px);">Enable / Disable All Steps</strong>
+            <!--<strong style="margin-left: -7px;">Enable / Disable All Steps</strong>-->
         </label>
 
         <!--Run button-->
         <button id="runBtn" type="button">Run</button>
         <!--Run button status-->
-        <span id="runState" style="margin-left:10px;"></span>
+        <span id="runState" style="margin-left:4px;"></span>
 
-        <br /><br />
+        <br />
+
+        <div id="status" class="status">Loading...</div>
+
+        <br />
 
         <!--Config Table-->
         <table>
@@ -430,7 +432,7 @@
 
     <!--Job History Tab (10 Most Recent Runs) Tab (Tab 3)-->
     <div id="tab-history" class="tabPanel">
-        <h2>Job History Tab (10 Most Recent Runs)</h2>
+        <h2>Job History (10 Most Recent Runs)</h2>
 
         <!--Job History Tab (10 Most Recent Runs) Table-->
         <table>
