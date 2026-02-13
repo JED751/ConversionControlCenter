@@ -91,7 +91,7 @@
  * 
  * 6. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
- *  dont need:
+ *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
     SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
  
@@ -120,7 +120,7 @@
  * 
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
- * reset Failed jobs:
+ * make entire rows in Config table clickable instead of just checkboxes
  * 
  * 
  *
