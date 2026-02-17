@@ -64,17 +64,21 @@
  * CSS styling:
  *  style the page with sample CSS shared, no horizontal scrolling in final webpage
  *  add toggle for development's sake (or just toggle within actual code)
- *  all tables: left justify --> almost done, put status back under Enable ALL checkbox
+ *  all tables: left justify --> almost done, put status back under Enable ALL checkbox --> done
  *  table 1 tab 1: make columns more narrow --> done
  *  make Refresh button look like Run button --> done
  *  Exception and Validation on Table 1 Tab 2 need to be right justified --> done
  *  for new error tables:
- *      ensure tables do not overlap outside of white background box
- *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title
+ *      ensure tables do not overlap outside of white background box --> done? need to check
+ *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title --> done
+ *  center checkboxes in Enabled column in Config table tab 1
  *  
  * 3.
  * error tables for tab 2:
  * refresh exacly like Tables 1 and 2 do on Tab 2
+ * make frontend tables --> done
+ * create backend endpoints to fetch SQL data
+ * create frontend endpoint and connect with backend endpoint to display that data
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
