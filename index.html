@@ -95,12 +95,14 @@
                 }
 
             .tabPanel.active {
-                max-width: 1400px;
-                margin: 14px 0 24px 16px;
+                display: block;
+                width: calc(100% - 32px);
+                margin: 14px 16px 24px 16px;
                 background: var(--card);
                 border: 1px solid var(--border);
                 border-radius: 10px;
                 box-shadow: var(--shadow);
+                padding: 16px;
             }
 
 
@@ -167,6 +169,7 @@
 
         table {
             width: auto;
+            table-layout: fixed;
             max-width: 100%;
             display: inline-table;
             border-collapse: separate;
@@ -238,6 +241,7 @@
             font-size: 12px;
         }
 
+/*        not in use anymore currently*/
         .sectionHeader {
             display: flex;
             align-items: center;
@@ -338,9 +342,9 @@
     <div id="tab-config" class="tabPanel active">
         <h2>Config</h2>
 
-        <!--Enable/ Disable ALL checkbox-->
+        <!--Enable / Disable ALL checkbox-->
         <label id="toggleAllLabel">
-            <input type="checkbox" id="toggleAll" style="transform: translateX(-2.5px);"/>
+            <input type="checkbox" id="toggleAll" style="transform: translateX(-2.5px); cursor: pointer"/>
             <strong style="margin-left: -7px; transform: translateY(-1px);">Enable / Disable All Steps</strong>
         </label>
 
@@ -370,18 +374,15 @@
 
     <!--Conversion Job Summary Tab (Tab 2)-->
     <div id="tab-summary" class="tabPanel">
+        <h2>Conversion Job Summary</h2>
 
-        <div class="sectionHeader">
-            <h2>Conversion Job Summary</h2>
+        <!--Refresh SQL button-->
+        <button id="refreshBtn" type="button">
+            <span class="btnText">Refresh</span>
+            <span class="spinner" aria-hidden="true"></span>
+        </button>
 
-            <!--Refresh SQL button-->
-            <button id="refreshBtn" type="button">
-                <span class="btnText">Refresh</span>
-                <span class="spinner" aria-hidden="true"></span>
-            </button>
-        </div>
-
-        <br /><br />
+        <br />
 
         <!--Conversion Job Summary Table-->
         <table>
@@ -423,9 +424,57 @@
                     <th>Validation Errors</th>
                 </tr>
             </thead>
-
             <tbody id="jobStepsDetailsBody"></tbody>
         </table>
+
+        <br /><br />
+
+        <h2>Validation Log</h2>
+
+        <!--Validation Log Table-->
+        <table>
+            <thead>
+                <tr>
+                    <th>Validation Log Id</th>
+                    <th>Document Name</th>
+                    <th>Document Business Key</th>
+                    <th>Property List Name</th>
+                    <th>Property Name</th>
+                    <th>Property Value</th>
+                    <th>Message</th>
+                    <th>Error Code</th>
+                    <th>Error Severity</th>
+                    <th>Log Date</th>
+                </tr>
+            </thead>
+            <tbody id="validationLogBody"></tbody>
+        </table>
+
+        <br /><br />
+
+        <h2>System Exception Log</h2>
+
+        <!--System Exception Log Table-->
+        <table>
+            <thead>
+                <tr>
+                    <th>System Exception Log Id</th>
+                    <th>Document Name</th>
+                    <th>Document Business Key</th>
+                    <th>Property List Name</th>
+                    <th>Property Name</th>
+                    <th>Property Value</th>
+                    <th>Message</th>
+                    <th>Source</th>
+                    <th>Type</th>
+                    <th>Stack Trace</th>
+                    <th>Log Date</th>
+                </tr>
+            </thead>
+            <tbody id="systemExceptionLogBody"></tbody>
+        </table>
+
+        <br /><br />
     </div>
 
     <!--Job History Tab (10 Most Recent Runs) Tab (Tab 3)-->
@@ -574,59 +623,8 @@
             return cell;
         }
 
-        //Conversion Job Summary
-        function loadJobSummary() {
-
-            //checks for SQL requests
-            if (jobSummaryLoading) return;
-            jobSummaryLoading = true;
-
-            httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
-                var row = JSON.parse(text); //parsing returned JSON into a row
-                //clearing existing rows
-                var tbody = document.getElementById("jobSummaryBody");
-                tbody.innerHTML = "";
-
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
-
-                //creating table rows
-                var tr = document.createElement("tr");
-                tr.appendChild(td(row.conversionJobId));
-                tr.appendChild(tdStatus(row.status));
-                tr.appendChild(td(row.duration));
-                tr.appendChild(td(row.startDateTime));
-                tr.appendChild(td(row.endDateTime));
-                tr.appendChild(td(row.executedBy));
-                tr.appendChild(tdNum(row.exceptionErrorCount));
-                tr.appendChild(tdNum(row.validationErrorCount));
-
-                tbody.appendChild(tr);
-
-                jobSummaryLoading = false; //end of SQL retrieval
-            }, function (code, resp) { //error check
-                jobSummaryLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
-            });
-        }
-
-        //helper function to add commas and right justify values that require it
-        function tdNum(value) {
-            var cell = document.createElement("td");
-            cell.className = "num"; //class for right justifying values
-
-            if (value === null || value === undefined) {
-                cell.textContent = "";
-            } else {
-                cell.textContent = Number(value).toLocaleString(); //adding thousand comma seperators
-            }
-            return cell;
-        }
-
-        //Config
+        //CONFIG TAB TABLE(S):
+        //Config Table
         function loadConfigSteps() {
             if (bulkInProgress) return; //avoid loading checkboxes table if a bulk update is happening
 
@@ -696,7 +694,60 @@
             });
         }
 
-        //Conversion Job Steps
+        //CONVERSION JOB SUMMARY TAB TABLE(S):
+        //Conversion Job Summary Table
+        function loadJobSummary() {
+
+            //checks for SQL requests
+            if (jobSummaryLoading) return;
+            jobSummaryLoading = true;
+
+            httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
+                var row = JSON.parse(text); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("jobSummaryBody");
+                tbody.innerHTML = "";
+
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                //creating table rows
+                var tr = document.createElement("tr");
+                tr.appendChild(td(row.conversionJobId));
+                tr.appendChild(tdStatus(row.status));
+                tr.appendChild(td(row.duration));
+                tr.appendChild(td(row.startDateTime));
+                tr.appendChild(td(row.endDateTime));
+                tr.appendChild(td(row.executedBy));
+                tr.appendChild(tdNum(row.exceptionErrorCount));
+                tr.appendChild(tdNum(row.validationErrorCount));
+
+                tbody.appendChild(tr);
+
+                jobSummaryLoading = false; //end of SQL retrieval
+            }, function (code, resp) { //error check
+                jobSummaryLoading = false; //end of SQL retrieval
+                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
+            });
+        }
+
+        //helper function to add commas and right justify values that require it
+        function tdNum(value) {
+            var cell = document.createElement("td");
+            cell.className = "num"; //class for right justifying values
+
+            if (value === null || value === undefined) {
+                cell.textContent = "";
+            } else {
+                cell.textContent = Number(value).toLocaleString(); //adding thousand comma seperators
+            }
+            return cell;
+        }
+
+        //Conversion Job Steps Table
         function loadJobStepsDetails() {
 
             //checks for SQL requests
@@ -744,6 +795,18 @@
             });
         }
 
+        //Validation Log Table
+
+
+
+
+
+        //System Exception Log Table
+
+
+
+
+        //JOB HISTORY (LAST 10) TAB TABLE(S):
         //Job History Tab (10 Most Recent Runs)
         function loadTenRecent() {
             httpRequest("GET", "/api/job/recent10", null, function (text) {
@@ -780,7 +843,7 @@
             });
         }
 
-        //updates main checkbox (Enable/Disable All) based on values of all other checkboxes
+        //updates main checkbox (Enable/Disable All) based on values of all other checkboxes to checkmark for ALL, dash for INTERMEDIATE, empty for NONE
         function updateToggleAllState() {
             var all = document.querySelectorAll("#configStepsBody input[type=checkbox]"); //all sub checkboxes
             var toggleAll = document.getElementById("toggleAll"); //main checkbox
@@ -805,6 +868,7 @@
             toggleAll.indeterminate = (checkedCount > 0 && checkedCount < all.length);
         }
 
+        //function to toggle all step checkboxes
         function toggleAllSteps(desired) {
             if (isRunning) return; //doesn't allow function to run if jobs are running
             if (bulkInProgress) return; //doesn't allow function to run while already running
@@ -882,7 +946,8 @@
                         //run has stopped
                         isRunning = false;
                         setUiLocked(false);
-                        setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
+                        //setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
+                        setStatus("Run complete!", false);
 
                         //refresh all Run button relevant SQL
                         loadJobSummary();
@@ -946,7 +1011,7 @@
             else btn.classList.remove("loading");
         }
 
-
+        //INITIAL PAGE LOAD:
         syncRunState(); //keep Run button status accurate upon an initial page load or refresh
         showTab("tab-config"); //default tab, loads only config data
     </script>
