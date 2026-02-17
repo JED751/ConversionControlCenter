@@ -1,3 +1,4 @@
+Requirements 2/17/26:
 /*
  * remove attributes from "Root Document" to "Action" (unnecessary) --> done
  * add queueing for Enable/Disable all checkboxes --> done
@@ -31,6 +32,7 @@
  *  2. Conversion Jobs Summary Tab --> done
  *  No Run button --> done
  *  rest of the attributes in second table --> done
+ *  add Refresh button Conversion Job Summary that updates SQL manually from user
  *  
  *  3. Last 10 Runs Information "Job History", - show last 10 runs
  *  first return 10 recent results --> done --> done
@@ -44,22 +46,131 @@
  * 
  * maybe change PUT request to not run 28 times but to run for all checkboxes? -- not necessary but could help speed slightly --> done since we switched over to using SQL instead of App.config
  * 
- * clean up frontend and backend for PROD
+ * clean up frontend and backend for PROD, for version 1.0
  * 
- * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one
- * ExePaths in appsettings.json
+ * find a way to make it so if we are in DEBUG we use the debug exe file and RELEASE we use the release one --> done
+ * 
+ * need to alter second table wihin second tab to show columns in relation to the SQL query shared, ex add Step Name and things like that, also need a Pending status in a white cell as well --> done
+ * make it so upon a refresh the current tab stays the same and doesn't default to Config tab
+ * need to make it so SQL updates automatically or is the only thing that updates upon a refresh button hit, keep Run button showing Running... status upon a refresh --> done
+ * make it so when clicking Run then second tab is switched to automatically --> done
+ * go through CSS links and try to parse out style similar to other website
 
- *   when steps return: these are the steps that ran:
- *   select from conversion step and show 
- *   get clarification from Gabe on this part
+ * todo:
+ * 
+ * 1.
+ * add Refresh button Conversion Job Summary that updates SQL manually from user --> done
+ * 
+ * 2.
+ * CSS styling:
+ *  style the page with sample CSS shared, no horizontal scrolling in final webpage
+ *  add toggle for development's sake (or just toggle within actual code)
+ *  all tables: left justify --> almost done, put status back under Enable ALL checkbox --> done
+ *  table 1 tab 1: make columns more narrow --> done
+ *  make Refresh button look like Run button --> done
+ *  Exception and Validation on Table 1 Tab 2 need to be right justified --> done
+ *  for new error tables:
+ *      ensure tables do not overlap outside of white background box --> done? need to check with Error tables
+ *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title --> done
+ *  center checkboxes in Enabled column in Config table tab 1
+ *  make entire rows in Config table clickable instead of just checkboxes
+ *  
+ * 3.
+ * error tables for tab 2:
+ * refresh exacly like Tables 1 and 2 do on Tab 2
+ * make frontend tables --> done
+ * create backend endpoints to fetch SQL data
+ * create frontend endpoint and connect with backend endpoint to display that data
+ *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
+ *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
+ *  
+ *  4th table: SELECT * FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [SystemExceptionLogId]
+ *      exclude ConversionJobId attribute, make sure message and stack trace attribute wraps to give more vertical length than horizontal length
+ *      
+ *  when testing for formatting, use these queries:
+ *  SELECT TOP (1000) [ValidationLogId]
+      ,[DocumentName]
+      ,[DocumentBusinessKey]
+      ,[PropertyListName]
+      ,[PropertyName]
+      ,[PropertyValue]
+      ,[Message]
+      ,[ErrorCode]
+      ,[ErrorSeverity]
+      ,[LogDate]
+  FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = '2C71D1A8-176B-4109-90A1-D1DBE239E1D2' ORDER BY [ValidationLogId]
 
- * Installations Needed:
- * ASP.NET Framework within Visual Studio
- * NuGet Package: Microsoft.Data.SqlClient
+
+  SELECT TOP (1000) [SystemExceptionLogId]
+      ,[DocumentName]
+      ,[DocumentBusinessKey]
+      ,[PropertyListName]
+      ,[PropertyName]
+      ,[PropertyValue]
+      ,[Message]
+      ,[Source]
+      ,[Type]
+      ,[StackTrace]
+      ,[LogDate]
+  FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = '74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E' ORDER BY [SystemExceptionLogId]
+ *  
+ * 
+ * 4.
+ * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
+ * 
+ * 5.
+ * Tabs Functionality: make sure upon refresh we stay in the same tab
+     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
+     *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+ * 
+ * 6. 
+ * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
+ *  dont need these first two lines:
+ *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
+    SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
+ 
+
+    UPDATE	[Log].[ConversionJob]
+    SET		[Status] = 'Failed - Unhandled Exception',
+		    [EndDateTime] = GETDATE()
+    WHERE	[ConversionJobId] = @ConversionJobId
+		    AND [Status] = 'Running'
+ 
+    UPDATE	[Log].[ConversionJobStep]
+    SET		[Status] = 'Failed - Unhandled Exception',
+		    [EndDateTime] = GETDATE()
+    WHERE	[ConversionJobId] = @ConversionJobId
+		    AND [Status] = 'Running'
+ * 
+ * 7.
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * 
+ * 8.
+ * add current DB name after C3 Dashboard - "" within header row 
+ *  SQL for that value: SELECT DB_NAME()
+ *
+ *
+ * potential addition(s):
+ * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
+ * 
+ * 
+ * Final:
+ * clean up frontend and backend for PROD, for version 1.0
+ * search for all "ConversionPZD" --> should ONLY live in appsettings.json
+ * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
+ * check over all SQL and verify it is proper formatting
+ * 
  */
 
+//START Conversion Control Center BACKEND
+/*
+Installations Needed:
+    ASP.NET Framework within Visual Studio
+    NuGet Package: Microsoft.Data.SqlClient
+*/
 
-CSS: 2/10/26
+
+CSS 2/10/26:
 
 <style>
             /* ---------- Base / Page ---------- */
