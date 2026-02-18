@@ -78,7 +78,7 @@
  * error tables for tab 2:
  * refresh exacly like Tables 1 and 2 do on Tab 2
  * make frontend tables --> done
- * create backend endpoints to fetch SQL data
+ * create backend endpoints to fetch SQL data --> done for Validation
  * create frontend endpoint and connect with backend endpoint to display that data
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
@@ -158,7 +158,10 @@
  * search for all "ConversionPZD" --> should ONLY live in appsettings.json
  * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
  * check over all SQL and verify it is proper formatting
- * 
+ * check over endpoint URLs and ensure they are accurate and make sense
+ * check use of @ConversionJobID and @JobID in SQL variables to ensure all are consistent
+ * check over use of ? NULL within records at top of file to ensure NULLS are handled properly, left join causes more attributes to need ? even if they arent actually marked NULL in SQL server
+ * for frontend remove uneccesary CSS and clean it up overall
  */
 
 //START Conversion Control Center BACKEND
@@ -211,19 +214,16 @@ record ConversionJobStepRow( //used in Conversion Job Steps table in Conversion 
 );
 
 record ValidationLogRow( //used in Validation Log table in Conversion Job Summary tab
-    string StepName,
-    long StepNumber,
-    string? DocumentName,
-    string Status,
-    TimeSpan? Duration,
-    DateTime? StartDateTime,
-    DateTime? EndDateTime,
-    int? SourceRecordCount,
-    int? DocumentRecordCount,
-    int? WorkflowRecordCount,
-    int? FinalRecordCount,
-    int? ExceptionErrorCount,
-    int? ValidationErrorCount
+    long ValidationLogId,
+    string DocumentName,
+    string DocumentBusinessKey,
+    string PropertyListName,
+    string PropertyName,
+    string PropertyValue,
+    string Message,
+    string ErrorCode,
+    string ErrorSeverity,
+    DateTime LogDate
 );
 
 //record SystemExceptionLogRow( //used in System Exception Log table in Conversion Job Summary tab
@@ -509,79 +509,70 @@ public class Program
         });
 
         //GET endpoint for Validation Log Table for Conversion Job Summary Tab
-        //app.MapGet("/api/job/steps", () =>
-        //{
-        //    //use job ID of latest job
-        //    Guid jobId;
-        //    lock (_runLock)
-        //    {
-        //        jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-        //    }
+        app.MapGet("/api/job/validation", () =>
+        {
+            ////use job ID of latest job
+            //Guid jobId;
+            //lock (_runLock)
+            //{
+            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            //}
 
-        //    //connect to DB
-        //    using var conn = new SqlConnection(connStr);
-        //    conn.Open();
-
-        //    //SQL query for all job's statuses including Pending status functionality
-        //    using var cmd = new SqlCommand(@"SELECT  
-        //                                     cs.[StepName], 
-        //                                     [StepNumber] = ROW_NUMBER() OVER (ORDER BY cs.[StepOrder]), 
-        //                                     [DocumentName] = cs.[RootDocument], 
-        //                                     [Status] = ISNULL(cjs.[Status],'Pending'), 
-        //                                     [Duration] = CASE
-        //                                     WHEN cjs.[StartDateTime] IS NULL THEN NULL ELSE CONVERT(TIME, ISNULL(cjs.[EndDateTime], GETDATE()) - cjs.[StartDateTime])
-        //                                     END, 
-        //                                     cjs.[StartDateTime], 
-        //                                     cjs.[EndDateTime], 
-        //                                     cjs.[SourceRecordCount], 
-        //                                     cjs.[DocumentRecordCount], 
-        //                                     cjs.[WorkflowRecordCount], 
-        //                                     cjs.[FinalRecordCount], 
-        //                                     cjs.[ExceptionErrorCount], 
-        //                                     cjs.[ValidationErrorCount]
-        //                                     FROM [Log].[ConversionStep] cs WITH (NOLOCK)
-        //                                     LEFT OUTER JOIN [Log].[ConversionJobStep] cjs WITH (NOLOCK)
-        //                                     ON cs.[StepName] = cjs.[StepName]
-        //                                     AND cjs.[ConversionJobId] = @ConversionJobId
-        //                                     WHERE cs.[Enabled] = 1
-        //                                     ORDER BY cs.[StepOrder] ASC;
-        //                                    ", conn);
-
-        //    cmd.Parameters.Add(new SqlParameter("@ConversionJobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
-
-        //    using var r = cmd.ExecuteReader(); //read the row returned
-
-        //    var rows = new List<JobStepViewRow>(); //put each row into a list
-        //    while (r.Read()) //go through all rows
-        //    {
-        //        //return JSON
-        //        rows.Add(new JobStepViewRow(
-        //            StepName: r.GetString(0),
-        //            StepNumber: r.GetInt64(1),
-        //            DocumentName: r.IsDBNull(2) ? null : r.GetString(2),
-        //            Status: r.GetString(3),
-        //            Duration: r.IsDBNull(4) ? null : r.GetTimeSpan(4),
-        //            StartDateTime: r.IsDBNull(5) ? null : r.GetDateTime(5),
-        //            EndDateTime: r.IsDBNull(6) ? null : r.GetDateTime(6),
-        //            SourceRecordCount: r.IsDBNull(7) ? null : r.GetInt32(7),
-        //            DocumentRecordCount: r.IsDBNull(8) ? null : r.GetInt32(8),
-        //            WorkflowRecordCount: r.IsDBNull(9) ? null : r.GetInt32(9),
-        //            FinalRecordCount: r.IsDBNull(10) ? null : r.GetInt32(10),
-        //            ExceptionErrorCount: r.IsDBNull(11) ? null : Convert.ToInt16(r.GetValue(11)),
-        //            ValidationErrorCount: r.IsDBNull(12) ? null : Convert.ToInt16(r.GetValue(12))
-        //        ));
-        //    }
-
-        //    return Results.Ok(new { jobId, count = rows.Count, steps = rows });
-        //});
+            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+            var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
 
 
+            //connect to DB
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
 
+            //SQL query for the Validation Log table
+            using var cmd = new SqlCommand(@"SELECT TOP (1000) 
+                                              [ValidationLogId]
+                                             ,[DocumentName]
+                                             ,[DocumentBusinessKey]
+                                             ,[PropertyListName]
+                                             ,[PropertyName]
+                                             ,[PropertyValue]
+                                             ,[Message]
+                                             ,[ErrorCode]
+                                             ,[ErrorSeverity]
+                                             ,[LogDate]
+                                             FROM [Log].[ValidationLog]
+                                             WHERE ConversionJobId = @JobId
+                                             ORDER BY [ValidationLogId];
+                                            ", conn);
 
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
+            using var r = cmd.ExecuteReader(); //read the row returned
+
+            var rows = new List<ValidationLogRow>(); //put each row into a list
+            while (r.Read()) //go through all rows
+            {
+                //return JSON
+                rows.Add(new ValidationLogRow(
+                    ValidationLogId: r.GetInt64(0),
+                    DocumentName: r.GetString(1),
+                    DocumentBusinessKey: r.GetString(2),
+                    PropertyListName: r.GetString(3),
+                    PropertyName: r.GetString(4),
+                    PropertyValue: r.GetString(5),
+                    Message: r.GetString(6),
+                    ErrorCode: r.GetString(7),
+                    ErrorSeverity: r.GetString(8),
+                    LogDate: r.GetDateTime(9)
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        });
 
 
         //GET endpoint for System Exception Log Table for Conversion Job Summary Tab
+
+
+
 
 
 
