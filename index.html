@@ -20,7 +20,7 @@
             --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
         }
 
-              * {
+        * {
             box-sizing: border-box;
         }
 
@@ -195,10 +195,7 @@
             padding: 9px 10px;
             border-bottom: 1px solid #eef2f7;
             vertical-align: top;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 260px;
+            white-space: normal;
         }
 
         tbody tr:last-child td {
@@ -241,7 +238,7 @@
             font-size: 12px;
         }
 
-/*        not in use anymore currently*/
+        /*not in use anymore currently*/
         .sectionHeader {
             display: flex;
             align-items: center;
@@ -344,7 +341,7 @@
 
         <!--Enable / Disable ALL checkbox-->
         <label id="toggleAllLabel">
-            <input type="checkbox" id="toggleAll" style="transform: translateX(-2.5px); cursor: pointer"/>
+            <input type="checkbox" id="toggleAll" style="transform: translateX(-2.5px); cursor: pointer" />
             <strong style="margin-left: -7px; transform: translateY(-1px);">Enable / Disable All Steps</strong>
         </label>
 
@@ -536,6 +533,7 @@
         //preventing overlapping SQL requests
         var jobSummaryLoading = false;
         var jobStepsLoading = false;
+        var validationLoading = false;
 
         //function for switching between tabs
         function showTab(tabId) {
@@ -796,13 +794,54 @@
         }
 
         //Validation Log Table
+        function loadValidationLog() {
 
+            //checks for SQL requests
+            if (validationLoading) return;
+            validationLoading = true;
 
+            httpRequest("GET", "/api/job/validation", null, function (textSql) {
+                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("validationLogBody");
+                tbody.innerHTML = "";
 
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
 
+                //rendering all rows
+                for (var i = 0; i < (data.logs || []).length; i++) {
+                    var row = data.logs[i];
+                    var tr = document.createElement("tr");
+
+                    tr.appendChild(td(row.validationLogId));
+                    tr.appendChild(td(row.documentName));
+                    tr.appendChild(td(row.documentBusinessKey));
+                    tr.appendChild(td(row.propertyListName));
+                    tr.appendChild(td(row.propertyName));
+                    tr.appendChild(td(row.propertyValue));
+                    tr.appendChild(td(row.message));
+                    tr.appendChild(td(row.errorCode));
+                    tr.appendChild(td(row.errorSeverity));
+                    tr.appendChild(td(row.logDate));
+
+                    tbody.appendChild(tr);
+                }
+
+                validationLoading = false; //end of SQL retrieval
+            }, function (code, resp) {
+                validationLoading = false; //end of SQL retrieval
+                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
+            });
+        }
 
         //System Exception Log Table
+        //function loadSystemExceptionLog() {
 
+        //}
 
 
 
@@ -952,6 +991,7 @@
                         //refresh all Run button relevant SQL
                         loadJobSummary();
                         loadJobStepsDetails();
+                        loadValidationLog();
                         loadTenRecent();
                     }, function () {
                         window.setTimeout(checkRunStatusUntilDone, 1500); //if any errors arise we still check Run button status
@@ -985,9 +1025,10 @@
 
             if (jobSummaryLoading || jobStepsLoading) return; //prevent double refreshes
 
-            //refresh the two tables
+            //refresh the four tables
             loadJobSummary();
             loadJobStepsDetails();
+            loadValidationLog();
 
             //refresh complete, set the Refresh button back to normal behavior
             var check = window.setInterval(function () {
