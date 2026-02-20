@@ -73,21 +73,24 @@
  *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title --> done
  *  center checkboxes in Enabled column in Config table tab 1
  *  make entire rows in Config table clickable instead of just checkboxes
+ *  tables still spill out when tab is only half of the monitor width
+ *      potential fix is to have horizontal scrolling only within white background cell that only shows up when overall tab width gets smaller than its normal width
  *  
  * 3.
  * error tables for tab 2:
  * refresh exacly like Tables 1 and 2 do on Tab 2
  * make frontend tables --> done
  * create backend endpoints to fetch SQL data --> done for Validation
- * create frontend endpoint and connect with backend endpoint to display that data
+ * create frontend endpoint and connect with backend endpoint to display that data --> done for Validation
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
  *  4th table: SELECT * FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [SystemExceptionLogId]
  *      exclude ConversionJobId attribute, make sure message and stack trace attribute wraps to give more vertical length than horizontal length
  *      
- *  when testing for formatting, use these queries:
- *  SELECT TOP (1000) [ValidationLogId]
+ * when testing for formatting, use these queries:
+ *  
+  SELECT TOP (1000) [ValidationLogId]
       ,[DocumentName]
       ,[DocumentBusinessKey]
       ,[PropertyListName]
@@ -148,6 +151,10 @@
  * add current DB name after C3 Dashboard - "" within header row 
  *  SQL for that value: SELECT DB_NAME()
  *
+ * 9. 
+ * add filter option to Validation Log and System Exception Log tables
+ * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
+ * filter criteria: 
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
@@ -226,21 +233,19 @@ record ValidationLogRow( //used in Validation Log table in Conversion Job Summar
     DateTime LogDate
 );
 
-//record SystemExceptionLogRow( //used in System Exception Log table in Conversion Job Summary tab
-//    string StepName,
-//    long StepNumber,
-//    string? DocumentName,
-//    string Status,
-//    TimeSpan? Duration,
-//    DateTime? StartDateTime,
-//    DateTime? EndDateTime,
-//    int? SourceRecordCount,
-//    int? DocumentRecordCount,
-//    int? WorkflowRecordCount,
-//    int? FinalRecordCount,
-//    int? ExceptionErrorCount,
-//    int? ValidationErrorCount
-//);
+record SystemExceptionLogRow( //used in System Exception Log table in Conversion Job Summary tab
+    long SystemExceptionLogId,
+    string DocumentName,
+    string DocumentBusinessKey,
+    string PropertyListName,
+    string PropertyName,
+    string PropertyValue,
+    string Message,
+    string Source,
+    string Type,
+    string? StackTrace,
+    DateTime LogDate
+);
 public class Program
 {
     private static readonly object _toggleLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from overiding each other if clicked too quickly
@@ -570,12 +575,66 @@ public class Program
 
 
         //GET endpoint for System Exception Log Table for Conversion Job Summary Tab
+        app.MapGet("/api/job/system-exception", () =>
+        {
+            ////use job ID of latest job
+            //Guid jobId;
+            //lock (_runLock)
+            //{
+            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            //}
+
+            //TEMPORARY JOB ID FOR [Log].[SystemExceptionLog]: 74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E
+            var jobId = Guid.Parse("74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E"); //comment out for DB jobID
 
 
+            //connect to DB
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
 
+            //SQL query for the System Exception Log table
+            using var cmd = new SqlCommand(@"SELECT TOP (1000)
+                                              [SystemExceptionLogId]
+                                              ,[DocumentName]
+                                              ,[DocumentBusinessKey]
+                                              ,[PropertyListName]
+                                              ,[PropertyName]
+                                              ,[PropertyValue]
+                                              ,[Message]
+                                              ,[Source]
+                                              ,[Type]
+                                              ,[StackTrace]
+                                              ,[LogDate]
+                                             FROM [Log].[SystemExceptionLog]
+                                             WHERE ConversionJobId = @JobId
+                                             ORDER BY [SystemExceptionLogId];
+                                            ", conn);
 
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
+            using var r = cmd.ExecuteReader(); //read the row returned
 
+            var rows = new List<SystemExceptionLogRow>(); //put each row into a list
+            while (r.Read()) //go through all rows
+            {
+                //return JSON
+                rows.Add(new SystemExceptionLogRow(
+                    SystemExceptionLogId: r.GetInt64(0),
+                    DocumentName: r.GetString(1),
+                    DocumentBusinessKey: r.GetString(2),
+                    PropertyListName: r.GetString(3),
+                    PropertyName: r.GetString(4),
+                    PropertyValue: r.GetString(5),
+                    Message: r.GetString(6),
+                    Source: r.GetString(7),
+                    Type: r.GetString(8),
+                    StackTrace: r.IsDBNull(9) ? null : r.GetString(9),
+                    LogDate: r.GetDateTime(10)
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        });
 
 
         //GET endpoint for Job History (10 Most Recent Runs) Table for Job History (Last 10) Tab
