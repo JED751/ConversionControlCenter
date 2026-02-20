@@ -132,7 +132,6 @@
             }
 
 
-
         #runBtn {
             padding: 7px 12px;
             border-radius: 7px;
@@ -534,6 +533,7 @@
         var jobSummaryLoading = false;
         var jobStepsLoading = false;
         var validationLoading = false;
+        var systemExceptionLoading = false;
 
         //function for switching between tabs
         function showTab(tabId) {
@@ -839,10 +839,50 @@
         }
 
         //System Exception Log Table
-        //function loadSystemExceptionLog() {
+        function loadSystemExceptionLog() {
 
-        //}
+            //checks for SQL requests
+            if (systemExceptionLoading) return;
+            systemExceptionLoading = true;
 
+            httpRequest("GET", "/api/job/system-exception", null, function (textSql) {
+                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                //clearing existing rows
+                var tbody = document.getElementById("systemExceptionLogBody");
+                tbody.innerHTML = "";
+
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                //rendering all rows
+                for (var i = 0; i < (data.logs || []).length; i++) {
+                    var row = data.logs[i];
+                    var tr = document.createElement("tr");
+
+                    tr.appendChild(td(row.systemExceptionLogId));
+                    tr.appendChild(td(row.documentName));
+                    tr.appendChild(td(row.documentBusinessKey));
+                    tr.appendChild(td(row.propertyListName));
+                    tr.appendChild(td(row.propertyName));
+                    tr.appendChild(td(row.propertyValue));
+                    tr.appendChild(td(row.message));
+                    tr.appendChild(td(row.source));
+                    tr.appendChild(td(row.type));
+                    tr.appendChild(td(row.stackTrace));
+                    tr.appendChild(td(row.logDate));
+
+                    tbody.appendChild(tr);
+                }
+
+                systemExceptionLoading = false; //end of SQL retrieval
+            }, function (code, resp) {
+                systemExceptionLoading = false; //end of SQL retrieval
+                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
+            });
+        }
 
 
         //JOB HISTORY (LAST 10) TAB TABLE(S):
@@ -992,7 +1032,9 @@
                         loadJobSummary();
                         loadJobStepsDetails();
                         loadValidationLog();
+                        loadSystemExceptionLog();
                         loadTenRecent();
+
                     }, function () {
                         window.setTimeout(checkRunStatusUntilDone, 1500); //if any errors arise we still check Run button status
                     });
@@ -1029,6 +1071,7 @@
             loadJobSummary();
             loadJobStepsDetails();
             loadValidationLog();
+            loadSystemExceptionLog();
 
             //refresh complete, set the Refresh button back to normal behavior
             var check = window.setInterval(function () {
