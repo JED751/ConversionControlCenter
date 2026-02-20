@@ -78,10 +78,10 @@
  *  
  * 3.
  * error tables for tab 2:
- * refresh exacly like Tables 1 and 2 do on Tab 2
+ * refresh exacly like Tables 1 and 2 do on Tab 2 --> done
  * make frontend tables --> done
- * create backend endpoints to fetch SQL data --> done for Validation
- * create frontend endpoint and connect with backend endpoint to display that data --> done for Validation
+ * create backend endpoints to fetch SQL data --> done
+ * create frontend endpoint and connect with backend endpoint to display that data --> done
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
