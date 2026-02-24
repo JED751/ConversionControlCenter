@@ -116,16 +116,22 @@
       ,[LogDate]
   FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = '74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E' ORDER BY [SystemExceptionLogId]
  *  
- * 
- * 4.
- * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
+ *  
+ * 4. change checkRunStatusUntilDone on frontend from recursive to prevent memory issues to another method so that jobs running all night will not cause an issue
+ *      look into: potential While Loop or similar behavior to While Loop, need to ensure browser refresh does not interupt check for Run button status
+ *      also make sure final refresh upon run completion still occurs even after browser refresh, both final refresh and Run button status update live in the same area
+ *      notes: checkStatusUntilDone might not have normal functionality in terms of recursive calls, setTimeout unwinds the stack each time, need to investigate further
+ *      need to fix browser refresh issues by introducing new functions or modifying old ones, still need to decide
  * 
  * 5.
+ * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
+ * 
+ * 6.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
-     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
+     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running --> return Running... to Run after browser refresh and Run actually ends
      *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
  * 
- * 6. 
+ * 7. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
  *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
@@ -144,14 +150,14 @@
     WHERE	[ConversionJobId] = @ConversionJobId
 		    AND [Status] = 'Running'
  * 
- * 7.
+ * 8.
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
  * 
- * 8.
+ * 9.
  * add current DB name after C3 Dashboard - "" within header row 
  *  SQL for that value: SELECT DB_NAME()
  *
- * 9. 
+ * 10. 
  * add filter option to Validation Log and System Exception Log tables
  * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
  * filter criteria: 
