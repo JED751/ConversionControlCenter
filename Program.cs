@@ -117,8 +117,8 @@
   FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = '74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E' ORDER BY [SystemExceptionLogId]
  *  
  *  
- * 4. change checkRunStatusUntilDone on frontend from recursive to prevent memory issues to another method so that jobs running all night will not cause an issue
- *      look into: potential While Loop or similar behavior to While Loop, need to ensure browser refresh does not interupt check for Run button status
+ * 4. change checkRunStatusUntilDone on frontend from recursive to prevent memory issues to another method so that jobs running all night will not cause an issue --> done
+ *      look into: potential While Loop or similar behavior to While Loop, need to ensure browser refresh does not interupt check for Run button status --> done
  *      also make sure final refresh upon run completion still occurs even after browser refresh, both final refresh and Run button status update live in the same area
  *      notes: checkStatusUntilDone might not have normal functionality in terms of recursive calls, setTimeout unwinds the stack each time, need to investigate further
  *      need to fix browser refresh issues by introducing new functions or modifying old ones, still need to decide
@@ -267,7 +267,7 @@ public class Program
 
     //HELPER FUNCTIONS:
     //helper function for getting the path of the data conversion exe
-    private static string GetDataConversionExePath()
+    private static string GetDataConversionExePath() //To Do: configure
     {
         #if DEBUG
                 return @"C:\C3\PZD\DataConversion\Debug\net8.0\CED.DataConversion.exe";
@@ -522,15 +522,15 @@ public class Program
         //GET endpoint for Validation Log Table for Conversion Job Summary Tab
         app.MapGet("/api/job/validation", () =>
         {
-            ////use job ID of latest job
-            //Guid jobId;
-            //lock (_runLock)
-            //{
-            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-            //}
+            //use job ID of latest job
+            Guid jobId;
+            lock (_runLock)
+            {
+                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            }
 
-            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
-            var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
+            ////TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+            //var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
 
 
             //connect to DB
@@ -538,7 +538,7 @@ public class Program
             conn.Open();
 
             //SQL query for the Validation Log table
-            using var cmd = new SqlCommand(@"SELECT TOP (1000) 
+            using var cmd = new SqlCommand(@"SELECT
                                               [ValidationLogId]
                                              ,[DocumentName]
                                              ,[DocumentBusinessKey]
@@ -583,15 +583,15 @@ public class Program
         //GET endpoint for System Exception Log Table for Conversion Job Summary Tab
         app.MapGet("/api/job/system-exception", () =>
         {
-            ////use job ID of latest job
-            //Guid jobId;
-            //lock (_runLock)
-            //{
-            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-            //}
+            //use job ID of latest job
+            Guid jobId;
+            lock (_runLock)
+            {
+                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            }
 
-            //TEMPORARY JOB ID FOR [Log].[SystemExceptionLog]: 74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E
-            var jobId = Guid.Parse("74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E"); //comment out for DB jobID
+            ////TEMPORARY JOB ID FOR [Log].[SystemExceptionLog]: 74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E
+            //var jobId = Guid.Parse("74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E"); //comment out for DB jobID
 
 
             //connect to DB
@@ -599,7 +599,7 @@ public class Program
             conn.Open();
 
             //SQL query for the System Exception Log table
-            using var cmd = new SqlCommand(@"SELECT TOP (1000)
+            using var cmd = new SqlCommand(@"SELECT
                                               [SystemExceptionLogId]
                                               ,[DocumentName]
                                               ,[DocumentBusinessKey]
@@ -832,7 +832,7 @@ public class Program
         //starting web server without blocking
         var runTask = app.RunAsync();
 
-        //launch browser
+        //launch browser //To Do: comment out try catch; leave runTask
         try
         {
             Process.Start(new ProcessStartInfo
