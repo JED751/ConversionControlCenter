@@ -535,6 +535,9 @@
         var validationLoading = false;
         var systemExceptionLoading = false;
 
+        var runStatusPollerId = null; //ID to see if we are currently polling for the Run button status or not
+        var lastKnownRunning = null; //tracking the previous known Run button state
+
         //function for switching between tabs
         function showTab(tabId) {
 
@@ -619,6 +622,59 @@
                     break;
             }
             return cell;
+        }
+
+        function startRunStatusPolling(intervalMs) {
+            if (runStatusPollerId != null) return;
+            runStatusPollerId = window.setInterval(pollRunStatusOnce, intervalMs || 1500);
+        }
+
+        function stopRunStatusPolling() {
+            if (runStatusPollerId == null) return;
+            window.clearInterval(runStatusPollerId);
+            runStatusPollerId = null;
+        }
+
+        function pollRunStatusOnce() {
+            httpRequest("GET", "/api/run/status", null, function (txt) {
+                var s = JSON.parse(txt);
+                var runningNow = !!s.running;
+
+                if (lastKnownRunning === null) lastKnownRunning = runningNow;
+
+                isRunning = runningNow;
+                setUiLocked(runningNow);
+
+                if (runningNow) {
+                    lastKnownRunning = true;
+                    return;
+                }
+
+                if (lastKnownRunning === true && runningNow === false) {
+                    lastKnownRunning = false;
+
+                    setStatus("Run complete!", false);
+
+                    //loadJobSummary();
+                    //loadJobStepsDetails();
+                    //loadValidationLog();
+                    //loadSystemExceptionLog();
+                    //loadTenRecent();
+
+                    //window.setTimeout(function () {
+                    //    loadJobSummary();
+                    //    loadJobStepsDetails();
+                    //    loadValidationLog();
+                    //    loadSystemExceptionLog();
+                    //    loadTenRecent();
+                    //}, 1500);
+
+                    stopRunStatusPolling();
+                    localStorage.removeItem("c3_run_expected_finish");
+                }
+            }, function () {
+
+            });
         }
 
         //CONFIG TAB TABLE(S):
@@ -995,9 +1051,62 @@
             toggleAllSteps(this.checked);
         };
 
-        //function for when Run button is clicked
+        ////function for when Run button is clicked
+        //document.getElementById("runBtn").onclick = function () {
+        //    if (isRunning) return; //prevent double runs
+
+        //    isRunning = true;
+        //    setUiLocked(true);
+        //    setStatus("Starting conversion job...", false);
+
+        //    httpRequest("POST", "/api/run/start", "{}", function () {
+        //        setStatus("Run started. UI locked while running.", false);
+
+        //        //switching to the Conversion Job Summary Tab automatically
+        //        window.setTimeout(function () {
+        //            showTab("tab-summary");
+        //        }, 600);
+
+        //        //recursive function to keep the Run button status accurate
+        //        function checkRunStatusUntilDone() {
+
+        //            httpRequest("GET", "/api/run/status", null, function (txt) {
+        //                var s = JSON.parse(txt); //run information JSON
+
+        //                if (s.running) { //keep checking for completion of the run
+        //                    window.setTimeout(checkRunStatusUntilDone, 1000);
+        //                    return;
+        //                }
+
+        //                //run has stopped
+        //                isRunning = false;
+        //                setUiLocked(false);
+        //                //setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
+        //                setStatus("Run complete!", false);
+
+        //                //refresh all Run button relevant SQL
+        //                loadJobSummary();
+        //                loadJobStepsDetails();
+        //                loadValidationLog();
+        //                loadSystemExceptionLog();
+        //                loadTenRecent();
+
+        //            }, function () {
+        //                window.setTimeout(checkRunStatusUntilDone, 1500); //if any errors arise we still check Run button status
+        //            });
+        //        }
+        //        checkRunStatusUntilDone();
+
+        //    }, function (code, resp) {
+        //        isRunning = false;
+        //        setUiLocked(false);
+        //        setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
+        //    });
+        //};
+
+
         document.getElementById("runBtn").onclick = function () {
-            if (isRunning) return; //prevent double runs
+            if (isRunning) return;
 
             isRunning = true;
             setUiLocked(true);
@@ -1006,61 +1115,86 @@
             httpRequest("POST", "/api/run/start", "{}", function () {
                 setStatus("Run started. UI locked while running.", false);
 
-                //switching to the Conversion Job Summary Tab automatically
+                localStorage.setItem("c3_run_expected_finish", "1");
+
+                //auto switch to summary tab
                 window.setTimeout(function () {
                     showTab("tab-summary");
                 }, 600);
 
-                //recursive function to keep the Run button status accurate
-                function checkRunStatusUntilDone() {
-
-                    httpRequest("GET", "/api/run/status", null, function (txt) {
-                        var s = JSON.parse(txt); //run information JSON
-
-                        if (s.running) { //keep checking for completion of the run
-                            window.setTimeout(checkRunStatusUntilDone, 1000);
-                            return;
-                        }
-
-                        //run has stopped
-                        isRunning = false;
-                        setUiLocked(false);
-                        //setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
-                        setStatus("Run complete!", false);
-
-                        //refresh all Run button relevant SQL
-                        loadJobSummary();
-                        loadJobStepsDetails();
-                        loadValidationLog();
-                        loadSystemExceptionLog();
-                        loadTenRecent();
-
-                    }, function () {
-                        window.setTimeout(checkRunStatusUntilDone, 1500); //if any errors arise we still check Run button status
-                    });
-                }
-                checkRunStatusUntilDone();
+                //start polling
+                lastKnownRunning = true;
+                startRunStatusPolling(1500);
 
             }, function (code, resp) {
                 isRunning = false;
                 setUiLocked(false);
-                setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
+                setStatus("ERROR starting run (" + code + "): " + resp, true);
             });
         };
 
-        //function for keeping Run button status accurate
-        function syncRunState() {
-            //GET function to return status of run button
+
+
+
+
+
+
+        ////function for keeping Run button status accurate
+        //function syncRunState() {
+        //    //GET function to return status of run button
+        //    httpRequest("GET", "/api/run/status", null, function (txt) {
+        //        var s = JSON.parse(txt);
+        //        isRunning = !!s.running;
+        //        setUiLocked(isRunning);
+
+        //        if (isRunning) { //keep UI locked while Run is in progress
+        //            setStatus("Run in progress (detected). UI locked.", false);
+        //        }
+        //    }, function () { });
+        //}
+
+
+        function syncRunStateOnLoad() {
             httpRequest("GET", "/api/run/status", null, function (txt) {
                 var s = JSON.parse(txt);
-                isRunning = !!s.running;
-                setUiLocked(isRunning);
+                var runningNow = !!s.running;
 
-                if (isRunning) { //keep UI locked while Run is in progress
+                isRunning = runningNow;
+                setUiLocked(runningNow);
+                lastKnownRunning = runningNow;
+
+                if (runningNow) {
                     setStatus("Run in progress (detected). UI locked.", false);
+                    startRunStatusPolling(1500);
+                    return;
+                }
+
+                if (localStorage.getItem("c3_run_expected_finish") === "1") {
+                    localStorage.removeItem("c3_run_expected_finish");
+                    setStatus("Run complete! (detected after refresh)", false);
+
+                    //loadJobSummary();
+                    //loadJobStepsDetails();
+                    //loadValidationLog();
+                    //loadSystemExceptionLog();
+                    //loadTenRecent();
                 }
             }, function () { });
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         //function for when Refresh button is clicked
         document.getElementById("refreshBtn").onclick = function () {
@@ -1096,7 +1230,8 @@
         }
 
         //INITIAL PAGE LOAD:
-        syncRunState(); //keep Run button status accurate upon an initial page load or refresh
+        //syncRunState(); //keep Run button status accurate upon an initial page load or refresh
+        syncRunStateOnLoad();
         showTab("tab-config"); //default tab, loads only config data
     </script>
 </body>
