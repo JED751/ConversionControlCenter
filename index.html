@@ -497,14 +497,23 @@
 
     <!--JavaScript-->
     <script>
-        //helper function for status messages
-        function setStatus(msg, isError) {
-            var el = document.getElementById("status");
-            el.className = "status" + (isError ? " error" : "");
-            el.innerHTML = msg;
-        }
+        //GLOBALS + HELPER FUNCTIONS:
+        var bulkInProgress = false; //for queueing PUT requests
+        var isRunning = false; //for job running state
+        var uiLocked = false; //tracks whether the UI should be locked (disabled)
 
-        //helper function for HTTP requests
+        var activeTabId = "tab-config"; //tracking which tab is currently active
+
+        //preventing overlapping SQL requests
+        var jobSummaryLoading = false;
+        var jobStepsLoading = false;
+        var validationLoading = false;
+        var systemExceptionLoading = false;
+
+        var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
+        var lastKnownRunning = null; //tracking the previous known Run state
+
+        //helper function for HTTP requests to backend
         function httpRequest(method, url, body, onSuccess, onError) {
             var xhr = new XMLHttpRequest();
             xhr.open(method, url, true);
@@ -522,21 +531,54 @@
             xhr.send(body ? body : null);
         }
 
-        //globals
-        var bulkInProgress = false; //for queueing PUT requests
-        var isRunning = false; //for job running state
-        var uiLocked = false; //tracks whether the UI should be locked (disabled)
+        //helper function to color code table data Status values that require it
+        function tdStatus(status) {
+            var cell = document.createElement("td");
+            var text = (status || "").trim();
 
-        var activeTabId = "tab-config"; //tracking which tab is currently active
+            cell.textContent = text;
 
-        //preventing overlapping SQL requests
-        var jobSummaryLoading = false;
-        var jobStepsLoading = false;
-        var validationLoading = false;
-        var systemExceptionLoading = false;
+            switch (text) {
+                case "Completed":
+                    cell.className = "status-completed";
+                    break;
+                case "Running":
+                    cell.className = "status-running";
+                    break;
+                case "Failed":
+                    cell.className = "status-failed";
+                    break;
+                case "Failed - Unhandled Exception":
+                    cell.className = "status-failed";
+                    break;
+            }
+            return cell;
+        }
 
-        var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
-        var lastKnownRunning = null; //tracking the previous known Run state
+        //helper function to add commas and right justify table data values that require it
+        function tdNum(value) {
+            var cell = document.createElement("td");
+            cell.className = "num"; //class for right justifying values
+
+            if (value === null || value === undefined) {
+                cell.textContent = "";
+            } else {
+                cell.textContent = Number(value).toLocaleString(); //adding thousand comma seperators
+            }
+            return cell;
+        }
+
+
+        //TITLE + NAV BAR:
+        //TODO - function to grab current name of DB we are connected to, to display alongside C3 Dashboard title
+
+        //function for when user clicks on a tab button
+        var tabButtons = document.querySelectorAll(".tabBtn");
+        for (var k = 0; k < tabButtons.length; k++) {
+            tabButtons[k].onclick = function () {
+                showTab(this.dataset.tab);
+            };
+        }
 
         //function for switching between tabs
         function showTab(tabId) {
@@ -570,13 +612,111 @@
             }
         }
 
-        //function for when user clicks on a tab button
-        var tabButtons = document.querySelectorAll(".tabBtn");
-        for (var k = 0; k < tabButtons.length; k++) {
-            tabButtons[k].onclick = function () {
-                showTab(this.dataset.tab);
-            };
+        //TODO - function to stay on current tab upon browser refresh, could use localStorage potentially
+
+
+        //CONFIG TAB:
+        //function for when Enable/Disable all checkbox is clicked
+        document.getElementById("toggleAll").onclick = function () {
+            toggleAllSteps(this.checked);
+        };
+
+        //function to toggle all step checkboxes
+        function toggleAllSteps(desired) {
+            if (isRunning) return; //doesn't allow function to run if jobs are running
+            if (bulkInProgress) return; //doesn't allow function to run while already running
+
+            bulkInProgress = true; //start process
+
+            var toggleAll = document.getElementById("toggleAll");
+            toggleAll.disabled = true; //disable Enable/Disable checkbox
+
+            setStatus("Applying changes to ALL steps...", false);
+
+            //PUT function to call backend endpoint to update all checkboxes
+            httpRequest("PUT", "/api/config/steps/toggleAll", JSON.stringify({ enabled: desired }),
+                function () {
+
+                    var checks = document.querySelectorAll("#configStepsBody input[type=checkbox]"); //all sub checkboxes
+                    for (var i = 0; i < checks.length; i++) { //match correct checkbox state
+                        checks[i].checked = desired;
+                    }
+
+                    bulkInProgress = false; //bulk update has finished
+                    toggleAll.disabled = isRunning; //re enable main checkbox only if job is not running
+
+                    updateToggleAllState(); //update main checkbox
+                    setStatus("Bulk update complete.", false);
+
+                    loadConfigSteps(); //refresh Config table
+                },
+                function (code, resp) {
+                    bulkInProgress = false;
+                    toggleAll.disabled = isRunning;
+                    setStatus("ERROR bulk updating steps (" + code + "): " + resp, true);
+
+                    //revert the toggleAll checkbox to match current UI state
+                    updateToggleAllState();
+
+                    //reload from DB
+                    loadConfigSteps();
+                }
+            );
         }
+
+        //updates main checkbox (Enable/Disable All) based on values of all other checkboxes to checkmark for ALL, dash for INTERMEDIATE, empty for NONE
+        function updateToggleAllState() {
+            var all = document.querySelectorAll("#configStepsBody input[type=checkbox]"); //all sub checkboxes
+            var toggleAll = document.getElementById("toggleAll"); //main checkbox
+
+            //if no checkboxes are on the page (no steps are loaded)
+            if (all.length === 0) {
+                toggleAll.checked = false;
+                toggleAll.indeterminate = false;
+                return;
+            }
+
+            //count checked checkboxes
+            var checkedCount = 0;
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].checked) checkedCount++;
+            }
+
+            //check main checkbox only if all sub checkboxes are checked
+            toggleAll.checked = (checkedCount === all.length);
+
+            //otherwise keep current value
+            toggleAll.indeterminate = (checkedCount > 0 && checkedCount < all.length);
+        }
+
+        //function for when Run button is clicked + Run button behavior
+        document.getElementById("runBtn").onclick = function () {
+            if (isRunning) return; //prevent double runs
+
+            isRunning = true;
+            setUiLocked(true);
+            setStatus("Starting conversion job...", false);
+
+            //POST function to call backend endpoint to start the Run
+            httpRequest("POST", "/api/run/start", "{}", function () {
+                setStatus("Run started. UI locked while running.", false);
+
+                localStorage.setItem("c3_run_started", "1"); //creating browser data localStorage key value pair since the run has now started
+
+                //switching to the Conversion Job Summary Tab automatically
+                window.setTimeout(function () {
+                    showTab("tab-summary");
+                }, 600);
+
+                lastKnownRunning = true; //run has started
+                startRunStatusPolling(1500); //start polling for Run button status
+
+            }, function (code, resp) {
+                isRunning = false;
+                setUiLocked(false);
+                setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
+            });
+        };
 
         //helper function to lock UI while job runs
         function setUiLocked(locked) {
@@ -598,30 +738,6 @@
 
             var state = document.getElementById("runState");
             state.innerHTML = locked ? "(UI locked)" : "";
-        }
-
-        //helper function to color code status values
-        function tdStatus(status) {
-            var cell = document.createElement("td");
-            var text = (status || "").trim();
-
-            cell.textContent = text;
-
-            switch (text) {
-                case "Completed":
-                    cell.className = "status-completed";
-                    break;
-                case "Running":
-                    cell.className = "status-running";
-                    break;
-                case "Failed":
-                    cell.className = "status-failed";
-                    break;
-                case "Failed - Unhandled Exception":
-                    cell.className = "status-failed";
-                    break;
-            }
-            return cell;
         }
 
         //function to continuously check the status of the Run button
@@ -682,7 +798,40 @@
             runStatusPoller = null;
         }
 
-        //CONFIG TAB TABLE(S):
+        //function for keeping Run button status accurate on a browser load
+        function syncRunStateOnLoad() {
+
+            //GET function to call backend endpoint to return status of the run button
+            httpRequest("GET", "/api/run/status", null, function (txt) {
+                var s = JSON.parse(txt); //parsing returned JSON
+                var runningNow = !!s.running;
+
+                isRunning = runningNow;
+                setUiLocked(runningNow);
+                lastKnownRunning = runningNow;
+
+                if (runningNow) {
+                    setStatus("Run in progress (detected). UI locked.", false);
+                    startRunStatusPolling(1500);
+                    return;
+                }
+
+                if (localStorage.getItem("c3_run_started") === "1") { //if a run is happening
+                    localStorage.removeItem("c3_run_started"); //removing browser data localStorage key value pair since the run has now finished
+                    setStatus("Run complete! (detected after refresh)", false);
+                }
+            }, function (code, resp) {
+                setStatus("ERROR checking run state (" + code + "): " + resp, true); //error check
+            });
+        }
+
+        //helper function for status messages
+        function setStatus(msg, isError) {
+            var el = document.getElementById("status"); //status message displayed on Config tab
+            el.className = "status" + (isError ? " error" : "");
+            el.innerHTML = msg;
+        }
+
         //Config Table
         function loadConfigSteps() {
             if (bulkInProgress) return; //avoid loading checkboxes table if a bulk update is happening
@@ -753,7 +902,41 @@
             });
         }
 
-        //CONVERSION JOB SUMMARY TAB TABLE(S):
+
+        //CONVERSION JOB SUMMARY TAB:
+        //function for when Refresh button is clicked
+        document.getElementById("refreshBtn").onclick = function () {
+
+            if (jobSummaryLoading || jobStepsLoading) return; //prevent double refreshes
+
+            //refresh the four tables
+            loadJobSummary();
+            loadJobStepsDetails();
+            loadValidationLog();
+            loadSystemExceptionLog();
+
+            //refresh complete, set the Refresh button back to normal behavior
+            var check = window.setInterval(function () {
+                if (!jobSummaryLoading && !jobStepsLoading) {
+                    window.clearInterval(check);
+                    setRefreshBtnLoading(false);
+                }
+            }, 100);
+
+        };
+
+        //function to update the status of the Refresh button
+        function setRefreshBtnLoading(isLoading) {
+
+            //get the refresh button
+            var btn = document.getElementById("refreshBtn");
+            if (!btn) return;
+
+            btn.disabled = isLoading;
+            if (isLoading) btn.classList.add("loading");
+            else btn.classList.remove("loading");
+        }
+
         //Conversion Job Summary Table
         function loadJobSummary() {
 
@@ -792,19 +975,6 @@
                 jobSummaryLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
             });
-        }
-
-        //helper function to add commas and right justify values that require it
-        function tdNum(value) {
-            var cell = document.createElement("td");
-            cell.className = "num"; //class for right justifying values
-
-            if (value === null || value === undefined) {
-                cell.textContent = "";
-            } else {
-                cell.textContent = Number(value).toLocaleString(); //adding thousand comma seperators
-            }
-            return cell;
         }
 
         //Conversion Job Steps Table
@@ -949,7 +1119,7 @@
             });
         }
 
-        //JOB HISTORY (LAST 10) TAB TABLE(S):
+        //JOB HISTORY (LAST 10) TAB:
         //Job History Tab (10 Most Recent Runs) Table
         function loadTenRecent() {
 
@@ -988,167 +1158,6 @@
             });
         }
 
-        //updates main checkbox (Enable/Disable All) based on values of all other checkboxes to checkmark for ALL, dash for INTERMEDIATE, empty for NONE
-        function updateToggleAllState() {
-            var all = document.querySelectorAll("#configStepsBody input[type=checkbox]"); //all sub checkboxes
-            var toggleAll = document.getElementById("toggleAll"); //main checkbox
-
-            //if no checkboxes are on the page (no steps are loaded)
-            if (all.length === 0) {
-                toggleAll.checked = false;
-                toggleAll.indeterminate = false;
-                return;
-            }
-
-            //count checked checkboxes
-            var checkedCount = 0;
-            for (var i = 0; i < all.length; i++) {
-                if (all[i].checked) checkedCount++;
-            }
-
-            //check main checkbox only if all sub checkboxes are checked
-            toggleAll.checked = (checkedCount === all.length);
-
-            //otherwise keep current value
-            toggleAll.indeterminate = (checkedCount > 0 && checkedCount < all.length);
-        }
-
-        //function to toggle all step checkboxes
-        function toggleAllSteps(desired) {
-            if (isRunning) return; //doesn't allow function to run if jobs are running
-            if (bulkInProgress) return; //doesn't allow function to run while already running
-
-            bulkInProgress = true; //start process
-
-            var toggleAll = document.getElementById("toggleAll");
-            toggleAll.disabled = true; //disable Enable/Disable checkbox
-
-            setStatus("Applying changes to ALL steps...", false);
-
-            //PUT function to call backend endpoint to update all checkboxes
-            httpRequest("PUT", "/api/config/steps/toggleAll", JSON.stringify({ enabled: desired }),
-                function () {
-
-                    var checks = document.querySelectorAll("#configStepsBody input[type=checkbox]"); //all sub checkboxes
-                    for (var i = 0; i < checks.length; i++) { //match correct checkbox state
-                        checks[i].checked = desired;
-                    }
-
-                    bulkInProgress = false; //bulk update has finished
-                    toggleAll.disabled = isRunning; //re enable main checkbox only if job is not running
-
-                    updateToggleAllState(); //update main checkbox
-                    setStatus("Bulk update complete.", false);
-
-                    loadConfigSteps(); //refresh Config table
-                },
-                function (code, resp) {
-                    bulkInProgress = false;
-                    toggleAll.disabled = isRunning;
-                    setStatus("ERROR bulk updating steps (" + code + "): " + resp, true);
-
-                    //revert the toggleAll checkbox to match current UI state
-                    updateToggleAllState();
-
-                    //reload from DB
-                    loadConfigSteps();
-                }
-            );
-        }
-
-        //function for when Enable/Disable all checkbox is clicked
-        document.getElementById("toggleAll").onclick = function () {
-            toggleAllSteps(this.checked);
-        };
-
-        //function for when Run button is clicked
-        document.getElementById("runBtn").onclick = function () {
-            if (isRunning) return; //prevent double runs
-
-            isRunning = true;
-            setUiLocked(true);
-            setStatus("Starting conversion job...", false);
-
-            //POST function to call backend endpoint to start the Run
-            httpRequest("POST", "/api/run/start", "{}", function () {
-                setStatus("Run started. UI locked while running.", false);
-
-                localStorage.setItem("c3_run_started", "1"); //creating browser data localStorage key value pair since the run has now started
-
-                //switching to the Conversion Job Summary Tab automatically
-                window.setTimeout(function () {
-                    showTab("tab-summary");
-                }, 600);
-
-                lastKnownRunning = true; //run has started
-                startRunStatusPolling(1500); //start polling for Run button status
-
-            }, function (code, resp) {
-                isRunning = false;
-                setUiLocked(false);
-                setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
-            });
-        };
-
-        //function for keeping Run button status accurate on a browser load
-        function syncRunStateOnLoad() {
-
-            //GET function to call backend endpoint to return status of the run button
-            httpRequest("GET", "/api/run/status", null, function (txt) {
-                var s = JSON.parse(txt); //parsing returned JSON
-                var runningNow = !!s.running;
-
-                isRunning = runningNow;
-                setUiLocked(runningNow);
-                lastKnownRunning = runningNow;
-
-                if (runningNow) {
-                    setStatus("Run in progress (detected). UI locked.", false);
-                    startRunStatusPolling(1500);
-                    return;
-                }
-
-                if (localStorage.getItem("c3_run_started") === "1") { //if a run is happening
-                    localStorage.removeItem("c3_run_started"); //removing browser data localStorage key value pair since the run has now finished
-                    setStatus("Run complete! (detected after refresh)", false);
-                }
-            }, function (code, resp) {
-                setStatus("ERROR checking run state (" + code + "): " + resp, true); //error check
-            });
-        }
-
-        //function for when Refresh button is clicked
-        document.getElementById("refreshBtn").onclick = function () {
-
-            if (jobSummaryLoading || jobStepsLoading) return; //prevent double refreshes
-
-            //refresh the four tables
-            loadJobSummary();
-            loadJobStepsDetails();
-            loadValidationLog();
-            loadSystemExceptionLog();
-
-            //refresh complete, set the Refresh button back to normal behavior
-            var check = window.setInterval(function () {
-                if (!jobSummaryLoading && !jobStepsLoading) {
-                    window.clearInterval(check);
-                    setRefreshBtnLoading(false);
-                }
-            }, 100);
-
-        };
-
-        //function to update the status of the Refresh button
-        function setRefreshBtnLoading(isLoading) {
-
-            //get the refresh button
-            var btn = document.getElementById("refreshBtn");
-            if (!btn) return;
-
-            btn.disabled = isLoading;
-            if (isLoading) btn.classList.add("loading");
-            else btn.classList.remove("loading");
-        }
 
         //INITIAL PAGE LOAD:
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
