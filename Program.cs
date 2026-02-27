@@ -159,21 +159,22 @@
  * 10. 
  * add filter option to Validation Log and System Exception Log tables
  * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
- * filter criteria: 
+ * filter criteria: TBD
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
  * 
  * 
  * Final:
- * clean up frontend and backend for PROD, for version 1.0
  * search for all "ConversionPZD" --> should ONLY live in appsettings.json
- * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
+ * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them --> done
  * check over all SQL and verify it is proper formatting
  * check over endpoint URLs and ensure they are accurate and make sense
  * check use of @ConversionJobID and @JobID in SQL variables to ensure all are consistent
- * check over use of ? NULL within records at top of file to ensure NULLS are handled properly, left join causes more attributes to need ? even if they arent actually marked NULL in SQL server
- * for frontend remove uneccesary CSS and clean it up overall
+ * check over use of ? NULL within records at top of file to ensure NULLS are handled properly 
+ *  note: left join causes more attributes to need ? even if they arent actually marked NULL in SQL server
+ * for frontend remove uneccesary CSS
+ * clean up frontend and backend for PROD, for version 1.0
  */
 
 //START Conversion Control Center BACKEND
