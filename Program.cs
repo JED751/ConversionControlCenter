@@ -119,17 +119,15 @@
  *  
  * 4. change checkRunStatusUntilDone on frontend from recursive to prevent memory issues to another method so that jobs running all night will not cause an issue --> done
  *      look into: potential While Loop or similar behavior to While Loop, need to ensure browser refresh does not interupt check for Run button status --> done
- *      also make sure final refresh upon run completion still occurs even after browser refresh, both final refresh and Run button status update live in the same area
- *      notes: checkStatusUntilDone might not have normal functionality in terms of recursive calls, setTimeout unwinds the stack each time, need to investigate further
- *      need to fix browser refresh issues by introducing new functions or modifying old ones, still need to decide
+ *      also make sure final refresh upon run completion still occurs even after browser refresh, both final refresh and Run button status update live in the same area --> done
+ *      notes: checkStatusUntilDone might not have normal functionality in terms of recursive calls, setTimeout unwinds the stack each time, need to investigate further --> done
+ *      need to fix browser refresh issues by introducing new functions or modifying old ones, still need to decide --> done
  * 
  * 5.
  * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
  * 
  * 6.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
-     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running --> return Running... to Run after browser refresh and Run actually ends
-     *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
  * 
  * 7. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
