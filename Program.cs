@@ -128,6 +128,7 @@
  * 
  * 6.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
+ *  idea: use localStorage key value pair to store current tab information index, ex. 1, 2, 3 corresponding to Config, ConvJobSum, JobHist
  * 
  * 7. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
