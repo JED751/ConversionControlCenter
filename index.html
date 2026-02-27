@@ -535,8 +535,8 @@
         var validationLoading = false;
         var systemExceptionLoading = false;
 
-        var runStatusPollerId = null; //ID to see if we are currently polling for the Run button status or not
-        var lastKnownRunning = null; //tracking the previous known Run button state
+        var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
+        var lastKnownRunning = null; //tracking the previous known Run state
 
         //function for switching between tabs
         function showTab(tabId) {
@@ -624,57 +624,62 @@
             return cell;
         }
 
+        //function to continuously check the status of the Run button
         function startRunStatusPolling(intervalMs) {
-            if (runStatusPollerId != null) return;
-            runStatusPollerId = window.setInterval(pollRunStatusOnce, intervalMs || 1500);
+            if (runStatusPoller != null) return; //preventing double polling
+            runStatusPoller = window.setInterval(pollRunStatusOnce, intervalMs || 1500); //check Run button status on an interval
         }
 
-        function stopRunStatusPolling() {
-            if (runStatusPollerId == null) return;
-            window.clearInterval(runStatusPollerId);
-            runStatusPollerId = null;
-        }
-
+        //function to check the status of the Run button once
         function pollRunStatusOnce() {
+
+            //GET function to call backend endpoint to return status of run button
             httpRequest("GET", "/api/run/status", null, function (txt) {
-                var s = JSON.parse(txt);
+                var s = JSON.parse(txt); //parsing returned JSON
                 var runningNow = !!s.running;
 
+                //checking if a run is happening for the first time
                 if (lastKnownRunning === null) lastKnownRunning = runningNow;
 
+                //update global isRunning with the current status of a Run
                 isRunning = runningNow;
-                setUiLocked(runningNow);
+                setUiLocked(runningNow); //lock UI during a run
 
+                //occurs as a run is happening
                 if (runningNow) {
                     lastKnownRunning = true;
                     return;
                 }
 
+                //if a run has finished
                 if (lastKnownRunning === true && runningNow === false) {
-                    lastKnownRunning = false;
+                    lastKnownRunning = false; //update global
 
                     setStatus("Run complete!", false);
 
-                    //loadJobSummary();
-                    //loadJobStepsDetails();
-                    //loadValidationLog();
-                    //loadSystemExceptionLog();
-                    //loadTenRecent();
+                    stopRunStatusPolling(); //stop checking run status since the run has now finished
+                    localStorage.removeItem("c3_run_started"); //removing browser data localStorage key value pair since the run has now finished
 
-                    //window.setTimeout(function () {
-                    //    loadJobSummary();
-                    //    loadJobStepsDetails();
-                    //    loadValidationLog();
-                    //    loadSystemExceptionLog();
-                    //    loadTenRecent();
-                    //}, 1500);
+                    //SQL refresh with a slight delay to ensure everything fetched is fully updated
+                    window.setTimeout(function () {
+                        loadJobSummary();
+                        loadJobStepsDetails();
+                        loadValidationLog();
+                        loadSystemExceptionLog();
+                        loadTenRecent();
+                    }, 1500);
 
-                    stopRunStatusPolling();
-                    localStorage.removeItem("c3_run_expected_finish");
                 }
-            }, function () {
-
+            }, function (code, resp) {
+                setStatus("ERROR checking run status (" + code + "): " + resp, true); //error check
             });
+        }
+
+        //function to stop the continuous check the status of the Run button
+        function stopRunStatusPolling() {
+            if (runStatusPoller == null) return; //prevent double poll stops
+            window.clearInterval(runStatusPoller);
+            runStatusPoller = null;
         }
 
         //CONFIG TAB TABLE(S):
@@ -684,9 +689,9 @@
 
             setStatus("Loading steps...", false);
 
-            //calling backend endpoint to get the steps for the table
+            //GET function to call backend endpoint to get the steps for the table
             httpRequest("GET", "/api/steps", null, function (textConfig) {
-                var configData = JSON.parse(textConfig);
+                var configData = JSON.parse(textConfig); //parsing returned JSON
 
                 var tbody = document.getElementById("configStepsBody"); //finding Config table to put steps returned from backend into
                 tbody.innerHTML = "";
@@ -716,7 +721,7 @@
                             var desired = chk.checked; //update value based on user interaction
                             setStatus("Updating " + step.stepName + " => " + desired + "...", false);
 
-                            //calling backend endpoint to update the steps within the DB
+                            //PUT function to call backend endpoint to update the steps within the DB
                             httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName),
                                 JSON.stringify({ enabled: desired }),
                                 function () { //update checkboxes only if no bulk update is happening
@@ -756,8 +761,9 @@
             if (jobSummaryLoading) return;
             jobSummaryLoading = true;
 
-            httpRequest("GET", "/api/job/summary", null, function (text) { //calling backend GET endpoint for query 1
-                var row = JSON.parse(text); //parsing returned JSON into a row
+            //GET function to call backend endpoint to get the Conversion Job Summary Table rows
+            httpRequest("GET", "/api/job/summary", null, function (text) {
+                var row = JSON.parse(text); //parsing returned JSON
                 //clearing existing rows
                 var tbody = document.getElementById("jobSummaryBody");
                 tbody.innerHTML = "";
@@ -784,7 +790,7 @@
                 jobSummaryLoading = false; //end of SQL retrieval
             }, function (code, resp) { //error check
                 jobSummaryLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
+                setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
             });
         }
 
@@ -808,8 +814,9 @@
             if (jobStepsLoading) return;
             jobStepsLoading = true;
 
+            //GET function to call backend endpoint to get the Conversion Job Steps Table rows
             httpRequest("GET", "/api/job/steps", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                var data = JSON.parse(textSql); //parsing returned JSON
                 //clearing existing rows
                 var tbody = document.getElementById("jobStepsDetailsBody");
                 tbody.innerHTML = "";
@@ -856,8 +863,9 @@
             if (validationLoading) return;
             validationLoading = true;
 
+            //GET function to call backend endpoint to get the Validation Log Table rows
             httpRequest("GET", "/api/job/validation", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                var data = JSON.parse(textSql); //parsing returned JSON
                 //clearing existing rows
                 var tbody = document.getElementById("validationLogBody");
                 tbody.innerHTML = "";
@@ -901,8 +909,9 @@
             if (systemExceptionLoading) return;
             systemExceptionLoading = true;
 
+            //GET function to call backend endpoint to get the System Exception Log Table rows
             httpRequest("GET", "/api/job/system-exception", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON into a row
+                var data = JSON.parse(textSql); //parsing returned JSON
                 //clearing existing rows
                 var tbody = document.getElementById("systemExceptionLogBody");
                 tbody.innerHTML = "";
@@ -940,12 +949,13 @@
             });
         }
 
-
         //JOB HISTORY (LAST 10) TAB TABLE(S):
-        //Job History Tab (10 Most Recent Runs)
+        //Job History Tab (10 Most Recent Runs) Table
         function loadTenRecent() {
+
+            //GET function to call backend endpoint to get the Job History Tab (10 Most Recent Runs) Table rows
             httpRequest("GET", "/api/job/recent10", null, function (text) {
-                var data = JSON.parse(text); //parsing returned JSON into a row
+                var data = JSON.parse(text); //parsing returned JSON
                 //clearing existing rows
                 var tbody = document.getElementById("tenRecentBody");
                 tbody.innerHTML = "";
@@ -1015,7 +1025,7 @@
 
             setStatus("Applying changes to ALL steps...", false);
 
-            //calling backend endpoint to update all checkboxes
+            //PUT function to call backend endpoint to update all checkboxes
             httpRequest("PUT", "/api/config/steps/toggleAll", JSON.stringify({ enabled: desired }),
                 function () {
 
@@ -1051,112 +1061,41 @@
             toggleAllSteps(this.checked);
         };
 
-        ////function for when Run button is clicked
-        //document.getElementById("runBtn").onclick = function () {
-        //    if (isRunning) return; //prevent double runs
-
-        //    isRunning = true;
-        //    setUiLocked(true);
-        //    setStatus("Starting conversion job...", false);
-
-        //    httpRequest("POST", "/api/run/start", "{}", function () {
-        //        setStatus("Run started. UI locked while running.", false);
-
-        //        //switching to the Conversion Job Summary Tab automatically
-        //        window.setTimeout(function () {
-        //            showTab("tab-summary");
-        //        }, 600);
-
-        //        //recursive function to keep the Run button status accurate
-        //        function checkRunStatusUntilDone() {
-
-        //            httpRequest("GET", "/api/run/status", null, function (txt) {
-        //                var s = JSON.parse(txt); //run information JSON
-
-        //                if (s.running) { //keep checking for completion of the run
-        //                    window.setTimeout(checkRunStatusUntilDone, 1000);
-        //                    return;
-        //                }
-
-        //                //run has stopped
-        //                isRunning = false;
-        //                setUiLocked(false);
-        //                //setStatus("Run finished. ExitCode=" + s.lastExitCode, false);
-        //                setStatus("Run complete!", false);
-
-        //                //refresh all Run button relevant SQL
-        //                loadJobSummary();
-        //                loadJobStepsDetails();
-        //                loadValidationLog();
-        //                loadSystemExceptionLog();
-        //                loadTenRecent();
-
-        //            }, function () {
-        //                window.setTimeout(checkRunStatusUntilDone, 1500); //if any errors arise we still check Run button status
-        //            });
-        //        }
-        //        checkRunStatusUntilDone();
-
-        //    }, function (code, resp) {
-        //        isRunning = false;
-        //        setUiLocked(false);
-        //        setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
-        //    });
-        //};
-
-
+        //function for when Run button is clicked
         document.getElementById("runBtn").onclick = function () {
-            if (isRunning) return;
+            if (isRunning) return; //prevent double runs
 
             isRunning = true;
             setUiLocked(true);
             setStatus("Starting conversion job...", false);
 
+            //POST function to call backend endpoint to start the Run
             httpRequest("POST", "/api/run/start", "{}", function () {
                 setStatus("Run started. UI locked while running.", false);
 
-                localStorage.setItem("c3_run_expected_finish", "1");
+                localStorage.setItem("c3_run_started", "1"); //creating browser data localStorage key value pair since the run has now started
 
-                //auto switch to summary tab
+                //switching to the Conversion Job Summary Tab automatically
                 window.setTimeout(function () {
                     showTab("tab-summary");
                 }, 600);
 
-                //start polling
-                lastKnownRunning = true;
-                startRunStatusPolling(1500);
+                lastKnownRunning = true; //run has started
+                startRunStatusPolling(1500); //start polling for Run button status
 
             }, function (code, resp) {
                 isRunning = false;
                 setUiLocked(false);
-                setStatus("ERROR starting run (" + code + "): " + resp, true);
+                setStatus("ERROR starting run (" + code + "): " + resp, true); //error check
             });
         };
 
-
-
-
-
-
-
-        ////function for keeping Run button status accurate
-        //function syncRunState() {
-        //    //GET function to return status of run button
-        //    httpRequest("GET", "/api/run/status", null, function (txt) {
-        //        var s = JSON.parse(txt);
-        //        isRunning = !!s.running;
-        //        setUiLocked(isRunning);
-
-        //        if (isRunning) { //keep UI locked while Run is in progress
-        //            setStatus("Run in progress (detected). UI locked.", false);
-        //        }
-        //    }, function () { });
-        //}
-
-
+        //function for keeping Run button status accurate on a browser load
         function syncRunStateOnLoad() {
+
+            //GET function to call backend endpoint to return status of the run button
             httpRequest("GET", "/api/run/status", null, function (txt) {
-                var s = JSON.parse(txt);
+                var s = JSON.parse(txt); //parsing returned JSON
                 var runningNow = !!s.running;
 
                 isRunning = runningNow;
@@ -1169,32 +1108,14 @@
                     return;
                 }
 
-                if (localStorage.getItem("c3_run_expected_finish") === "1") {
-                    localStorage.removeItem("c3_run_expected_finish");
+                if (localStorage.getItem("c3_run_started") === "1") { //if a run is happening
+                    localStorage.removeItem("c3_run_started"); //removing browser data localStorage key value pair since the run has now finished
                     setStatus("Run complete! (detected after refresh)", false);
-
-                    //loadJobSummary();
-                    //loadJobStepsDetails();
-                    //loadValidationLog();
-                    //loadSystemExceptionLog();
-                    //loadTenRecent();
                 }
-            }, function () { });
+            }, function (code, resp) {
+                setStatus("ERROR checking run state (" + code + "): " + resp, true); //error check
+            });
         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         //function for when Refresh button is clicked
         document.getElementById("refreshBtn").onclick = function () {
@@ -1230,8 +1151,7 @@
         }
 
         //INITIAL PAGE LOAD:
-        //syncRunState(); //keep Run button status accurate upon an initial page load or refresh
-        syncRunStateOnLoad();
+        syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
         showTab("tab-config"); //default tab, loads only config data
     </script>
 </body>
