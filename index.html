@@ -324,7 +324,11 @@
 <body>
     <div id="headerRow">
         <!--web page title-->
-        <h1 style="display:inline; margin-right:12px;">C3 Dashboard</h1>
+        <!--<h1 style="display:inline; margin-right:12px;">C3 Dashboard</h1>-->
+
+        <h1 style="display:inline; margin-right:12px;">
+            C3 Dashboard <span id="dbName"></span>
+        </h1>
     </div>
 
     <!--web page tab buttons-->
@@ -571,6 +575,25 @@
 
         //TITLE + NAV BAR:
         //TODO - function to grab current name of DB we are connected to, to display alongside C3 Dashboard title
+        function stripConversionPrefix(name) {
+            if (!name) return "";
+            return name.startsWith("Conversion") ? name.substring("Conversion".length) : name;
+        }
+
+        function loadDbName() {
+            httpRequest("GET", "/api/sql/test", null, function (txt) {
+                var data = JSON.parse(txt);
+                var raw = data.database || "";
+
+                var cleaned = stripConversionPrefix(raw).trim();
+
+                var el = document.getElementById("dbName");
+                if (el) el.textContent = cleaned ? (" - " + cleaned) : "";
+            }, function () {
+                var el = document.getElementById("dbName");
+                if (el) el.textContent = "(DB unknown)";
+            });
+        }
 
         //function for when user clicks on a tab button
         var tabButtons = document.querySelectorAll(".tabBtn");
@@ -1160,6 +1183,7 @@
 
 
         //INITIAL PAGE LOAD:
+        loadDbName();
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
         showTab("tab-config"); //default tab, loads only config data
     </script>
