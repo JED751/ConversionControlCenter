@@ -127,10 +127,15 @@
  * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
  * 
  * 6.
+ * make it so console window for actual conversion exe shows up and not just the console window for the actual site
+ * current issue is the changing of the flags in ProcessStartInfo to have the desired console window popup is making it so the Run returns before the actual Run is complete
+ * need to investigate about these flags further to ensure they have the correct values and we get the desired console window to pop up
+ * 
+ * 7.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
  *  idea: use localStorage key value pair to store current tab information index, ex. 1, 2, 3 corresponding to Config, ConvJobSum, JobHist
  * 
- * 7. 
+ * 8. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
  *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
@@ -149,14 +154,14 @@
     WHERE	[ConversionJobId] = @ConversionJobId
 		    AND [Status] = 'Running'
  * 
- * 8.
+ * 9.
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
  * 
- * 9.
+ * 10.
  * add current DB name after C3 Dashboard - "" within header row 
  *  SQL for that value: SELECT DB_NAME()
  *
- * 10. 
+ * 11. 
  * add filter option to Validation Log and System Exception Log tables
  * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
  * filter criteria: TBD
@@ -726,10 +731,10 @@ public class Program
                 {
                     FileName = exePath,
                     WorkingDirectory = Path.GetDirectoryName(exePath)!,
-                    UseShellExecute = false,
-                    CreateNoWindow = false, //hiding console window
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
+                    UseShellExecute = false, //false
+                    CreateNoWindow = false, //try both
+                    RedirectStandardOutput = true, //true
+                    RedirectStandardError = true, //true
                 };
 
                 var p = new Process { StartInfo = psi };
