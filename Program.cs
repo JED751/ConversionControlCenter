@@ -127,9 +127,10 @@
  * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
  * 
  * 6.
- * make it so console window for actual conversion exe shows up and not just the console window for the actual site
- * current issue is the changing of the flags in ProcessStartInfo to have the desired console window popup is making it so the Run returns before the actual Run is complete
- * need to investigate about these flags further to ensure they have the correct values and we get the desired console window to pop up
+ * make it so console window for actual conversion exe shows up and not just the console window for the actual site --> done
+ * current issue is the changing of the flags in ProcessStartInfo to have the desired console window popup is making it so the Run returns before the actual Run is complete --> done
+ * need to investigate about these flags further to ensure they have the correct values and we get the desired console window to pop up --> done
+ *  fix implemented, output is no longer redirected to useless variables, and instead shows on the console
  * 
  * 7.
  * Tabs Functionality: make sure upon refresh we stay in the same tab
@@ -275,9 +276,9 @@ public class Program
     private static string GetDataConversionExePath() //To Do: configure
     {
         #if DEBUG
-                return @"C:\C3\PZD\DataConversion\Debug\net8.0\CED.DataConversion.exe";
+                return @"C:\C3\MAL\DataConversion\Debug\net8.0\CED.DataConversion.exe";
         #elif RELEASE
-                return @"C:\C3\PZD\DataConversion\Release\net8.0\CED.DataConversion.exe";
+                return @"C:\C3\MAL\DataConversion\Release\net8.0\CED.DataConversion.exe";
         #endif
     }
 
@@ -731,10 +732,10 @@ public class Program
                 {
                     FileName = exePath,
                     WorkingDirectory = Path.GetDirectoryName(exePath)!,
-                    UseShellExecute = false, //false
-                    CreateNoWindow = false, //try both
-                    RedirectStandardOutput = true, //true
-                    RedirectStandardError = true, //true
+                    UseShellExecute = false, //launching the exe directly
+                    CreateNoWindow = false, //allowing the exe to show output in the console window already made by the site
+                    RedirectStandardOutput = false, //writing output directly to the console
+                    RedirectStandardError = false, //writing error output directly to the console
                 };
 
                 var p = new Process { StartInfo = psi };
@@ -744,8 +745,8 @@ public class Program
                 {
                     try
                     {
-                        var stdoutTask = p.StandardOutput.ReadToEndAsync();
-                        var stderrTask = p.StandardError.ReadToEndAsync();
+                        //var stdoutTask = p.StandardOutput.ReadToEndAsync();
+                        //var stderrTask = p.StandardError.ReadToEndAsync();
 
                         while (!p.HasExited) //getting most recent job ID during running process
                         {
@@ -765,18 +766,20 @@ public class Program
                             await Task.Delay(500);
                         }
 
-                        await p.WaitForExitAsync(); //exe finished
+                        await p.WaitForExitAsync(); //exe finished, Run is complete
 
                         //update Run variables
-                        var stdout = await stdoutTask;
-                        var stderr = await stderrTask;
+                        //var stdout = await stdoutTask;
+                        //var stderr = await stderrTask;
                         lock (_runLock)
                         {
                             _lastExitCode = p.ExitCode;
                             _lastRunEnded = DateTime.Now;
                             _isRunInProgress = false;
-                            _lastStdOut = stdout;
-                            _lastStdErr = stderr;
+                            //_lastStdOut = stdout;
+                            //_lastStdErr = stderr;
+                            _lastStdOut = null;
+                            _lastStdErr = null;
 
                             if (_currentRunJobId == null)
                             {
