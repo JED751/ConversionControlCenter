@@ -313,7 +313,7 @@ public class Program
         app.UseDefaultFiles(); //using index.html
         app.UseStaticFiles(); //use wwwroot folder
 
-        //GET endpoint to test SQL connection
+        //GET endpoint to test SQL connection, also used to fetch the DB name and display it on the site
         app.MapGet("/api/sql/test", () =>
         {
             var connStr = builder.Configuration.GetConnectionString("ConversionDB");
