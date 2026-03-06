@@ -607,6 +607,8 @@
 
             activeTabId = tabId; //current active tab
 
+            setActiveTabInUrl(tabId); //update URL hash with current active tab
+
             //toggle panels
             var panels = document.querySelectorAll(".tabPanel");
             for (var i = 0; i < panels.length; i++) {
@@ -634,7 +636,18 @@
             }
         }
 
-        //TODO - function to stay on current tab upon browser refresh, could use localStorage potentially
+        //function to put the current tab name into the page URL
+        function setActiveTabInUrl(tabId) {
+            if (location.hash !== "#" + tabId) {
+                history.replaceState(null, "", "#" + tabId); //replacing the end of the URL from NULL to #[tab-name]
+            }
+        }
+
+        //function to save the current active tab to load it upon browser refresh
+        function getActiveTabFromUrl() {
+            var hash = (location.hash || "").replace("#", "").trim(); //using built in browser property location.hash to get the #[tab-name] then trimming it to just [tab-name]
+            return hash ? hash : null;
+        }
 
 
         //CONFIG TAB:
@@ -667,7 +680,7 @@
                     bulkInProgress = false; //bulk update has finished
                     toggleAll.disabled = isRunning; //re enable main checkbox only if job is not running
 
-                    updateToggleAllState(); //update main checkbox
+                    updateToggleAllState(); //update the toggleAll checkbox to match current UI state
                     setStatus("Bulk update complete.", false);
 
                     loadConfigSteps(); //refresh Config table
@@ -675,13 +688,11 @@
                 function (code, resp) {
                     bulkInProgress = false;
                     toggleAll.disabled = isRunning;
-                    setStatus("ERROR bulk updating steps (" + code + "): " + resp, true);
+                    setStatus("ERROR bulk updating steps (" + code + "): " + resp, true); //error check
 
-                    //revert the toggleAll checkbox to match current UI state
-                    updateToggleAllState();
+                    updateToggleAllState(); //revert the toggleAll checkbox to match current UI state
 
-                    //reload from DB
-                    loadConfigSteps();
+                    loadConfigSteps(); //refresh Config table
                 }
             );
         }
@@ -920,7 +931,7 @@
                 setStatus("Loaded " + configData.count + " steps.", false);
 
             }, function (code, resp) {
-                setStatus("ERROR loading conversion steps (" + code + "): " + resp, true);
+                setStatus("ERROR loading conversion steps (" + code + "): " + resp, true); //error check
             });
         }
 
@@ -993,7 +1004,7 @@
                 tbody.appendChild(tr);
 
                 jobSummaryLoading = false; //end of SQL retrieval
-            }, function (code, resp) { //error check
+            }, function (code, resp) {
                 jobSummaryLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
             });
@@ -1182,9 +1193,10 @@
 
 
         //INITIAL PAGE LOAD:
-        loadDbName();
+        loadDbName(); //getting current DB to display on page title
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
-        showTab("tab-config"); //default tab, loads only config data
+        var initialTab = getActiveTabFromUrl() || "tab-config"; //config tab is the default tab
+        showTab(initialTab); //loading initial tab or previous tab upon browser refresh
     </script>
 </body>
 </html>
