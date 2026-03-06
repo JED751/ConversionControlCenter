@@ -324,8 +324,6 @@
 <body>
     <div id="headerRow">
         <!--web page title-->
-        <!--<h1 style="display:inline; margin-right:12px;">C3 Dashboard</h1>-->
-
         <h1 style="display:inline; margin-right:12px;">
             C3 Dashboard <span id="dbName"></span>
         </h1>
@@ -574,24 +572,25 @@
 
 
         //TITLE + NAV BAR:
-        //TODO - function to grab current name of DB we are connected to, to display alongside C3 Dashboard title
+        //function to strip the "Conversion" prefix part off of any DB connection name
         function stripConversionPrefix(name) {
-            if (!name) return "";
-            return name.startsWith("Conversion") ? name.substring("Conversion".length) : name;
+            if (!name) return ""; //error check
+            return name.startsWith("Conversion") ? name.substring("Conversion".length) : name; //substring starts at length of "Conversion" meaning it returns all characters after "Conversion" prefix
         }
 
+        //function to fetch the DB name upon browser load to display it next to "C3 Dashboard - "
         function loadDbName() {
             httpRequest("GET", "/api/sql/test", null, function (txt) {
-                var data = JSON.parse(txt);
+                var data = JSON.parse(txt); //parsing returned JSON
                 var raw = data.database || "";
 
-                var cleaned = stripConversionPrefix(raw).trim();
+                var cleaned = stripConversionPrefix(raw).trim(); //trimming "Conversion" prefix
 
                 var el = document.getElementById("dbName");
-                if (el) el.textContent = cleaned ? (" - " + cleaned) : "";
+                if (el) el.textContent = cleaned ? (" - " + cleaned) : ""; //adding the hyphen in between the site title and the DB name
             }, function () {
-                var el = document.getElementById("dbName");
-                if (el) el.textContent = "(DB unknown)";
+                var el = document.getElementById("dbName"); //error check
+                if (el) el.textContent = "Unknown DB";
             });
         }
 
