@@ -133,8 +133,9 @@
  *  fix implemented, output is no longer redirected to useless variables, and instead shows on the console
  * 
  * 7.
- * Tabs Functionality: make sure upon refresh we stay in the same tab
+ * Tabs Functionality: make sure upon refresh we stay in the same tab --> done
  *  idea: use localStorage key value pair to store current tab information index, ex. 1, 2, 3 corresponding to Config, ConvJobSum, JobHist
+ *  decided to only use URL hashes, localStorage is unnecessary and is currently only being used for Run status updates
  * 
  * 8. 
  * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
@@ -155,11 +156,14 @@
     WHERE	[ConversionJobId] = @ConversionJobId
 		    AND [Status] = 'Running'
  * 
+ * display button in line with row 1st and only row within CJSum and only display CSS wise to user if Status in that row is "Running"
+ * make sure follows same frontend disabled behavior as Run button does
+ * 
  * 9.
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
  * 
  * 10.
- * add current DB name after C3 Dashboard - "" within header row 
+ * add current DB name after C3 Dashboard - "" within header row --> done
  *  SQL for that value: SELECT DB_NAME()
  *
  * 11. 
