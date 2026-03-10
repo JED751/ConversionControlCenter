@@ -138,7 +138,8 @@
  *  decided to only use URL hashes, localStorage is unnecessary and is currently only being used for Run status updates
  * 
  * 8. 
- * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
+ * "Reset Job" Button, same behavior as Run button added directly next to row in summary table in tab 2
+ *  only shows up if status is Running and has same behavior as Run button
  *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
     SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
