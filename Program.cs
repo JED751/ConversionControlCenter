@@ -202,7 +202,7 @@ using System.Diagnostics; //for executing CED.DataConversion, launching applicat
 
 namespace ConversionControlCenter;
 
-record SetEnabledRequest(bool Enabled); //allows for PUT request
+record SetEnabledRequest(bool Enabled); //allows for PUT and POST request bodies to be read from frontend
 
 record ConfigRow( //used in Config table in Config tab
     string StepName,
@@ -265,7 +265,7 @@ record SystemExceptionLogRow( //used in System Exception Log table in Conversion
 );
 public class Program
 {
-    private static readonly object _toggleLock = new(); //for queueing PUT requests (Enable/Disable ALL Checkbox), prevents two requests from overiding each other if clicked too quickly
+    private static readonly object _toggleLock = new(); //for queueing PUT requests, prevents two requests from overiding each other if clicked too quickly
 
     private static readonly object _runLock = new(); //for preventing double Runs
     private static bool _isRunInProgress = false; //run information
@@ -838,6 +838,73 @@ public class Program
                 });
             }
         });
+
+
+
+
+
+
+
+        //POST endpoint to reset lastest job stuck Running
+        app.MapPost("/api/job/reset-latest", () =>
+        {
+            lock (_runLock)
+            {
+                if (_isRunInProgress) //preventing a reset while a job is currently running
+                    return Results.Conflict(new { message = "Cannot reset job while a run is currently in progress." });
+            }
+
+            //use job ID of latest job
+            Guid jobId;
+            lock (_runLock)
+            {
+                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            }
+
+            //open DB connection
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+
+            //SQL query for the Reset Job button
+            using var cmd = new SqlCommand(@"UPDATE [Log].[ConversionJob]
+                                             SET [Status] = 'Failed - Unhandled Exception',
+                                             [EndDateTime] = GETDATE()
+                                             WHERE [ConversionJobId] = @JobId
+                                             AND [Status] = 'Running';
+
+                                             UPDATE [Log].[ConversionJobStep]
+                                             SET [Status] = 'Failed - Unhandled Exception',
+                                             [EndDateTime] = GETDATE()
+                                             WHERE [ConversionJobId] = @JobId
+                                             AND [Status] = 'Running';
+                                            ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+
+            try
+            {
+                var affected = cmd.ExecuteNonQuery();
+
+                return Results.Ok(new
+                {
+                    success = true,
+                    conversionJobId = jobId,
+                    affectedRows = affected
+
+                });
+            }
+            catch (Exception ex)
+            {
+                return Results.Problem("Failed to reset latest job: " + ex.Message); //error check
+            }
+        });
+
+
+
+
+
+
 
         //starting web server in default browser
         var url = "http://localhost:5000";
