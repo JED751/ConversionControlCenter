@@ -172,6 +172,13 @@
  * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
  * filter criteria: TBD
  *
+ * 12.
+ * add [Action] column to Config table
+ * rows with Action as "na" should be empty
+ * add drop down to values within Config table that have PossibleActions values
+ *  put drop down arrow inside of [Action] td
+ *  options on drop down for each row are dependent on | separated values within [PossibleActions] column
+ *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
  * 
@@ -265,7 +272,7 @@ record SystemExceptionLogRow( //used in System Exception Log table in Conversion
 );
 public class Program
 {
-    private static readonly object _toggleLock = new(); //for queueing PUT requests, prevents two requests from overiding each other if clicked too quickly
+    private static readonly object _toggleLock = new(); //for queueing PUT/POST requests, prevents two requests from overiding each other if clicked too quickly
 
     private static readonly object _runLock = new(); //for preventing double Runs
     private static bool _isRunInProgress = false; //run information
