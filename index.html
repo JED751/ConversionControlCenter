@@ -318,6 +318,40 @@
             cursor: not-allowed;
             pointer-events: none;
         }
+
+        #resetJobBtn {
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,.18);
+            background: var(--navActive);
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: filter .15s ease, transform .05s ease;
+            margin-top: 50px;
+        }
+
+            #resetJobBtn:hover {
+                filter: brightness(1.05);
+            }
+
+            #resetJobBtn:active {
+                transform: translateY(1px);
+            }
+
+            #resetJobBtn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+                pointer-events: none;
+            }
+
+        #summaryTableWrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
     </style>
 </head>
 
@@ -382,22 +416,29 @@
 
         <br />
 
-        <!--Conversion Job Summary Table-->
-        <table>
-            <thead>
-                <tr>
-                    <th>Conversion Job Id</th>
-                    <th>Status</th>
-                    <th>Duration</th>
-                    <th>Start</th>
-                    <th>End</th>
-                    <th>Executed By</th>
-                    <th>Exception Errors</th>
-                    <th>Validation Errors</th>
-                </tr>
-            </thead>
-            <tbody id="jobSummaryBody"></tbody>
-        </table>
+        <div id="summaryTableWrapper">
+            <!--Conversion Job Summary Table-->
+            <table>
+                <thead>
+                    <tr>
+                        <th>Conversion Job Id</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Executed By</th>
+                        <th>Exception Errors</th>
+                        <th>Validation Errors</th>
+                    </tr>
+                </thead>
+                <tbody id="jobSummaryBody"></tbody>
+            </table>
+
+            <!--Reset Job button-->
+            <button id="resetJobBtn" type="button" style="display: none;">
+                <span class="btnText">Reset Job</span>
+            </button>
+        </div>
 
         <br /><br />
 
@@ -511,6 +552,8 @@
         var jobStepsLoading = false;
         var validationLoading = false;
         var systemExceptionLoading = false;
+
+        var refreshBtnClicked = false; //used for Reset Job button functionality
 
         var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
         var lastKnownRunning = null; //tracking the previous known Run state
@@ -755,22 +798,27 @@
         function setUiLocked(locked) {
             uiLocked = locked; //update global variable
 
+            //lock/unlock main checkbox toggle
+            document.getElementById("toggleAll").disabled = locked;
+
             //lock/unlock all step checkboxes
             var stepChecks = document.querySelectorAll("#configStepsBody input[type=checkbox]");
             for (var i = 0; i < stepChecks.length; i++) {
                 stepChecks[i].disabled = locked;
             }
 
-            //lock/unlock master toggle
-            document.getElementById("toggleAll").disabled = locked;
+            //lock/unlock Run button
+            var runBtn = document.getElementById("runBtn");
+            runBtn.innerHTML = locked ? "Running..." : "Run"; //update text on button
+            runBtn.disabled = locked;
 
-            //lock/unlock Run button text/state
-            var btn = document.getElementById("runBtn");
-            btn.innerHTML = locked ? "Running..." : "Run";
-            btn.disabled = locked; //locking button now showing "Running..."
-
+            //update lock UI message next to Run button
             var state = document.getElementById("runState");
             state.innerHTML = locked ? "(UI locked)" : "";
+
+            //lock/unlock Reset Job button
+            var resetBtn = document.getElementById("resetJobBtn");
+            if (resetBtn) resetBtn.disabled = locked;
         }
 
         //function to continuously check the status of the Run button
@@ -939,8 +987,10 @@
         //CONVERSION JOB SUMMARY TAB:
         //function for when Refresh button is clicked
         document.getElementById("refreshBtn").onclick = function () {
+            if (jobSummaryLoading || jobStepsLoading || validationLoading || systemExceptionLoading) return; //prevent double refreshes
 
-            if (jobSummaryLoading || jobStepsLoading) return; //prevent double refreshes
+            refreshBtnClicked = true; //update global value since Refresh has been clicked
+            setRefreshBtnLoading(true); //update status of Refresh button to show loading spinner
 
             //refresh the four tables
             loadJobSummary();
@@ -950,12 +1000,11 @@
 
             //refresh complete, set the Refresh button back to normal behavior
             var check = window.setInterval(function () {
-                if (!jobSummaryLoading && !jobStepsLoading) {
+                if (!jobSummaryLoading && !jobStepsLoading && !validationLoading && !systemExceptionLoading) { //if all four tables are truly done loading
                     window.clearInterval(check);
-                    setRefreshBtnLoading(false);
+                    setRefreshBtnLoading(false); //update status of Refresh button back to normal
                 }
             }, 100);
-
         };
 
         //function to update the status of the Refresh button
@@ -1004,10 +1053,49 @@
                 tbody.appendChild(tr);
 
                 jobSummaryLoading = false; //end of SQL retrieval
+                updateResetJobButton(row); //update information for Reset Job button
             }, function (code, resp) {
                 jobSummaryLoading = false; //end of SQL retrieval
+                updateResetJobButton(null);
                 setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
             });
+        }
+
+        //function for when Reset Job button is clicked
+        document.getElementById("resetJobBtn").onclick = function () {
+            if (uiLocked) return; //button should not function if a Run is currently happening
+
+            var btn = document.getElementById("resetJobBtn");
+            btn.disabled = true;
+
+            //POST function to call backend endpoint to reset the job
+            httpRequest("POST", "/api/job/reset-latest", "{}", function () {
+                setStatus("Latest running job was reset.", false);
+
+                //refresh tables on Conversion Job Summary tab to show job was properly reset
+                loadJobSummary();
+                loadJobStepsDetails();
+                loadValidationLog();
+                loadSystemExceptionLog();
+
+            }, function (code, resp) {
+                setStatus("ERROR resetting latest job (" + code + "): " + resp, true); //error check
+                btn.disabled = false;
+            });
+        };
+
+        //function to update the status of the Reset Job button
+        function updateResetJobButton(summaryRow) {
+            var btn = document.getElementById("resetJobBtn");
+            if (!btn) return;
+
+            //only show the button after a manual Refresh, a summary row was returned properly, and the status within that row is Running
+            var shouldShow = refreshBtnClicked && summaryRow && summaryRow.status === "Running";
+
+            btn.style.display = shouldShow ? "inline-block" : "none"; //show the button if all checks out
+
+            //disable Reset Job button when UI is locked
+            btn.disabled = uiLocked;
         }
 
         //Conversion Job Steps Table
