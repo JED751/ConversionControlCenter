@@ -79,32 +79,32 @@ SELECT * FROM [ConversionMAL].[Log].[ConversionJob] WHERE [ConversionJobId] = @J
 
 SELECT * FROM [ConversionMAL].[Log].[ConversionJobStep] WHERE [ConversionJobId] = @JobId;
 
--- saving end dates of rows in both tables so they can be restored
--- summary table
-DECLARE @SummaryEndDate DATETIME;
-SELECT @SummaryEndDate = [EndDateTime]
-FROM [ConversionMAL].[Log].[ConversionJob]
-WHERE [ConversionJobId] = @JobId;
+---- saving end dates of rows in both tables so they can be restored
+---- summary table
+--DECLARE @SummaryEndDate DATETIME;
+--SELECT @SummaryEndDate = [EndDateTime]
+--FROM [ConversionMAL].[Log].[ConversionJob]
+--WHERE [ConversionJobId] = @JobId;
 
--- steps table
-DECLARE @StepEndDates TABLE
-(
-    ConversionJobId UNIQUEIDENTIFIER,
-    StepNumber INT,
-    EndDateTime DATETIME
-);
-INSERT INTO @StepEndDates (ConversionJobId, StepNumber, EndDateTime)
-SELECT [ConversionJobId], [StepNumber], [EndDateTime]
-FROM [ConversionMAL].[Log].[ConversionJobStep]
-WHERE ConversionJobId = @JobId;
+---- steps table
+--DECLARE @StepEndDates TABLE
+--(
+--    ConversionJobId UNIQUEIDENTIFIER,
+--    StepNumber INT,
+--    EndDateTime DATETIME
+--);
+--INSERT INTO @StepEndDates (ConversionJobId, StepNumber, EndDateTime)
+--SELECT [ConversionJobId], [StepNumber], [EndDateTime]
+--FROM [ConversionMAL].[Log].[ConversionJobStep]
+--WHERE ConversionJobId = @JobId;
 
 
--- updating Summary to Running status
+-- updating Summary table to Running status
 UPDATE [ConversionMAL].[Log].[ConversionJob] SET [Status] = 'Running' 
 WHERE [ConversionJobId] = @JobId 
 AND [Status] = 'Completed';
 
--- updating Steps to Running status
+-- updating Steps table to Running status
 UPDATE [ConversionMAL].[Log].[ConversionJobStep] SET [Status] = 'Running' 
 WHERE [ConversionJobId] = @JobId
 AND [Status] = 'Completed';
@@ -113,7 +113,7 @@ AND [Status] = 'Completed';
 -- backend endpoint updates 'Running' summary and steps to 'Failed - Unhandled Exception' at a POST call for '/api/job/reset-latest'
 
 
--- putting summary and steps back to 'Completed'
+-- putting summary table and steps table back to 'Completed'
 UPDATE [ConversionMAL].[Log].[ConversionJob] SET [Status] = 'Completed' 
 WHERE [ConversionJobId] = @JobId
 AND [Status] = 'Failed - Unhandled Exception';
