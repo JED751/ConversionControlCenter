@@ -181,6 +181,8 @@
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
+ * might be slightly difficult to implement but possibly a drop down menu on the site that reads all of the DB names from SQL server
+ * then user can select from these and path in GetDataConversionExePath function automatically changes and user is now running jobs in desired DB
  * 
  * 
  * Final:
