@@ -351,7 +351,6 @@
             align-items: flex-start;
             gap: 6px;
         }
-
     </style>
 </head>
 
@@ -541,11 +540,15 @@
     <!--JavaScript-->
     <script>
         //GLOBALS + HELPER FUNCTIONS:
-        var bulkInProgress = false; //for queueing PUT requests
-        var isRunning = false; //for job running state
-        var uiLocked = false; //tracks whether the UI should be locked (disabled)
-
         var activeTabId = "tab-config"; //tracking which tab is currently active
+
+        var bulkInProgress = false; //queueing PUT requests for checkbox updates
+
+        var isRunning = false; //for job running state
+        var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
+        var lastKnownRunning = null; //tracking the previous known Run state
+
+        var uiLocked = false; //tracks whether the UI should be locked (disabled)
 
         //preventing overlapping SQL requests
         var jobSummaryLoading = false;
@@ -554,10 +557,7 @@
         var systemExceptionLoading = false;
 
         var refreshBtnClicked = false; //used for Reset Job button functionality
-
-        var runStatusPoller = null; //to see if we are currently polling for the Run button status or not
-        var lastKnownRunning = null; //tracking the previous known Run state
-
+        
         //helper function for HTTP requests to backend
         function httpRequest(method, url, body, onSuccess, onError) {
             var xhr = new XMLHttpRequest();
