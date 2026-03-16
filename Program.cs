@@ -138,8 +138,8 @@
  *  decided to only use URL hashes, localStorage is unnecessary and is currently only being used for Run status updates
  * 
  * 8. 
- * "Reset Job" Button, same behavior as Run button added directly next to row in summary table in tab 2
- *  only shows up if status is Running and has same behavior as Run button
+ * "Reset Job" Button, same behavior as Run button added directly next to row in summary table in tab 2 --> done
+ *  only shows up if status is Running and has same behavior as Run button --> done
  *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
     SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
@@ -157,27 +157,27 @@
     WHERE	[ConversionJobId] = @ConversionJobId
 		    AND [Status] = 'Running'
  * 
- * display button in line with row 1st and only row within CJSum and only display CSS wise to user if Status in that row is "Running"
- * make sure follows same frontend disabled behavior as Run button does
+ * display button in line with row 1st and only row within CJSum and only display CSS wise to user if Status in that row is "Running" --> done
+ * make sure follows same frontend disabled behavior as Run button does --> done
  * 
  * 9.
- *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
- * 
- * 10.
- * add current DB name after C3 Dashboard - "" within header row --> done
- *  SQL for that value: SELECT DB_NAME()
- *
- * 11. 
- * add filter option to Validation Log and System Exception Log tables
- * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
- * filter criteria: TBD
- *
- * 12.
  * add [Action] column to Config table
  * rows with Action as "na" should be empty
  * add drop down to values within Config table that have PossibleActions values
  *  put drop down arrow inside of [Action] td
  *  options on drop down for each row are dependent on | separated values within [PossibleActions] column
+ * 
+ * 10.
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * 
+ * 11.
+ * add current DB name after C3 Dashboard - "" within header row --> done
+ *  SQL for that value: SELECT DB_NAME()
+ *
+ * 12. 
+ * add filter option to Validation Log and System Exception Log tables
+ * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
+ * filter criteria: TBD
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
@@ -848,12 +848,6 @@ public class Program
             }
         });
 
-
-
-
-
-
-
         //POST endpoint to reset lastest job stuck Running
         app.MapPost("/api/job/reset-latest", () =>
         {
@@ -908,12 +902,6 @@ public class Program
                 return Results.Problem("Failed to reset latest job: " + ex.Message); //error check
             }
         });
-
-
-
-
-
-
 
         //starting web server in default browser
         var url = "http://localhost:5000";
