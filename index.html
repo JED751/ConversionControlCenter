@@ -539,7 +539,9 @@
 
     <!--JavaScript-->
     <script>
+        //============================================================================
         //GLOBALS + HELPER FUNCTIONS:
+        //============================================================================
         var activeTabId = "tab-config"; //tracking which tab is currently active
 
         var bulkInProgress = false; //queueing PUT requests for checkbox updates
@@ -557,7 +559,7 @@
         var systemExceptionLoading = false;
 
         var refreshBtnClicked = false; //used for Reset Job button functionality
-        
+
         //helper function for HTTP requests to backend
         function httpRequest(method, url, body, onSuccess, onError) {
             var xhr = new XMLHttpRequest();
@@ -614,7 +616,9 @@
         }
 
 
+        //============================================================================
         //TITLE + NAV BAR:
+        //============================================================================
         //function to strip the "Conversion" prefix part off of any DB connection name
         function stripConversionPrefix(name) {
             if (!name) return ""; //error check
@@ -693,7 +697,9 @@
         }
 
 
+        //============================================================================
         //CONFIG TAB:
+        //============================================================================
         //function for when Enable/Disable all checkbox is clicked
         document.getElementById("toggleAll").onclick = function () {
             toggleAllSteps(this.checked);
@@ -945,13 +951,14 @@
 
                         chk.disabled = uiLocked; //keep checkboxes disabled to user during a Run when table is reloaded
 
+                        //function for switching "enabled" flag on and off for one step in DB based on user input
                         chk.onclick = function () {
                             if (isRunning) { chk.checked = !chk.checked; return; } //if a checkbox is somehow clicked during a Run, revert the value back, should be impossible however due to UI lock during Run
 
                             var desired = chk.checked; //update value based on user interaction
                             setStatus("Updating " + step.stepName + " => " + desired + "...", false);
 
-                            //PUT function to call backend endpoint to update the steps within the DB
+                            //PUT endpoint for switching "enabled" flag on and off for one step in DB
                             httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName),
                                 JSON.stringify({ enabled: desired }),
                                 function () { //update checkboxes only if no bulk update is happening
@@ -984,7 +991,9 @@
         }
 
 
+        //============================================================================
         //CONVERSION JOB SUMMARY TAB:
+        //============================================================================
         //function for when Refresh button is clicked
         document.getElementById("refreshBtn").onclick = function () {
             if (jobSummaryLoading || jobStepsLoading || validationLoading || systemExceptionLoading) return; //prevent double refreshes
@@ -1240,7 +1249,9 @@
             });
         }
 
+        //============================================================================
         //JOB HISTORY (LAST 10) TAB:
+        //============================================================================
         //Job History Tab (10 Most Recent Runs) Table
         function loadTenRecent() {
 
@@ -1280,7 +1291,9 @@
         }
 
 
+        //============================================================================
         //INITIAL PAGE LOAD:
+        //============================================================================
         loadDbName(); //getting current DB to display on page title
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
         var initialTab = getActiveTabFromUrl() || "tab-config"; //config tab is the default tab
