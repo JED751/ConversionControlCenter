@@ -351,6 +351,21 @@
             align-items: flex-start;
             gap: 6px;
         }
+
+        #configStepsBody select {
+            width: 100%;
+            min-width: 120px;
+            padding: 4px 6px;
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            background: #fff;
+            font-size: 13px;
+        }
+
+            #configStepsBody select:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
     </style>
 </head>
 
@@ -397,6 +412,7 @@
                     <th>Enabled</th>
                     <th>Step Order</th>
                     <th>Step Name</th>
+                    <th>Action</th>
                 </tr>
             </thead>
             <tbody id="configStepsBody"></tbody>
@@ -959,7 +975,7 @@
                             setStatus("Updating " + step.stepName + " => " + desired + "...", false);
 
                             //PUT endpoint for switching "enabled" flag on and off for one step in DB
-                            httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName),
+                            httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName) + "/checkbox",
                                 JSON.stringify({ enabled: desired }),
                                 function () { //update checkboxes only if no bulk update is happening
                                     if (!bulkInProgress) setStatus("Updated " + step.stepName + " => " + desired, false);
@@ -977,6 +993,102 @@
 
                         tr.appendChild(td(step.stepOrder));
                         tr.appendChild(td(step.stepName));
+
+
+
+
+
+
+
+
+
+                        // Action dropdown
+                        var tdAction = document.createElement("td");
+                        var select = document.createElement("select");
+                        select.dataset.stepName = step.stepName;
+                        select.disabled = uiLocked;
+
+                        // current DB value
+                        var currentAction = (step.action || "").trim();
+                        if (currentAction.toLowerCase() === "na") currentAction = "";
+
+                        // dropdown options from PossibleAction
+                        var options = [];
+                        if (step.possibleAction) {
+                            options = step.possibleAction.split("|");
+                        }
+
+                        // normalize options: remove blanks and treat "na" as blank display
+                        var normalizedOptions = [];
+                        for (var p = 0; p < options.length; p++) {
+                            var opt = (options[p] || "").trim();
+                            if (!opt) continue;
+
+                            if (opt.toLowerCase() === "na") {
+                                normalizedOptions.push("");
+                            } else {
+                                normalizedOptions.push(opt);
+                            }
+                        }
+
+                        // ensure current value is present even if not in PossibleAction
+                        var currentExists = false;
+                        for (var q = 0; q < normalizedOptions.length; q++) {
+                            if (normalizedOptions[q] === currentAction) {
+                                currentExists = true;
+                                break;
+                            }
+                        }
+                        if (!currentExists) {
+                            normalizedOptions.unshift(currentAction);
+                        }
+
+                        // build select options
+                        for (var r = 0; r < normalizedOptions.length; r++) {
+                            var option = document.createElement("option");
+                            option.value = normalizedOptions[r];
+                            option.textContent = normalizedOptions[r] === "" ? "" : normalizedOptions[r];
+                            if (normalizedOptions[r] === currentAction) {
+                                option.selected = true;
+                            }
+                            select.appendChild(option);
+                        }
+
+                        // handle change
+                        select.onchange = function () {
+                            if (uiLocked) return;
+
+                            var previousValue = currentAction;
+                            var newValue = select.value;
+
+                            setStatus("Updating action for " + step.stepName + " => " + (newValue || "[blank]") + "...", false);
+
+                            httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName) + "/action",
+                                JSON.stringify({ action: newValue === "" ? null : newValue }),
+                                function () {
+                                    currentAction = newValue;
+                                    setStatus("Updated action for " + step.stepName + " => " + (newValue || "[blank]"), false);
+                                },
+                                function (code, resp) {
+                                    select.value = previousValue;
+                                    setStatus("ERROR updating action for " + step.stepName + " (" + code + "): " + resp, true);
+                                }
+                            );
+                        };
+
+                        tdAction.appendChild(select);
+                        tr.appendChild(tdAction);
+
+
+
+
+
+
+
+
+
+
+
 
                         tbody.appendChild(tr);
                     })(configData.steps[i]);

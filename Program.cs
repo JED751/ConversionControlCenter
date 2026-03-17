@@ -212,12 +212,15 @@ using System.Diagnostics; //for executing CED.DataConversion, launching applicat
 
 namespace ConversionControlCenter;
 
-record SetEnabledRequest(bool Enabled); //allows for PUT and POST request bodies to be read from frontend
+record SetEnabledRequest(bool Enabled); //allows for checkboxes to update, frontend JSON is converted so that backend can understand it
+record SetActionRequest(string? Action); //allows for Action in Config table to be changed, frontend JSON is converted so that backend can understand it
 
 record ConfigRow( //used in Config table in Config tab
     string StepName,
     int StepOrder,
-    bool Enabled
+    bool Enabled,
+    string Action,
+    string? PossibleActions
 );
 
 record ConversionJobSummaryRow( //used in Conversion Job Summary table in Conversion Job Summary tab AND in Job History (10 Most Recent Runs) table in Job History (Last 10) tab
@@ -533,6 +536,8 @@ public class Program
             using var cmd = new SqlCommand(@"SELECT [StepName] 
                                              ,[StepOrder] 
                                              ,[Enabled]
+                                             ,[Action]
+                                             ,[PossibleActions]
                                              FROM [Log].[ConversionStep]
                                              ORDER BY [StepOrder] ASC;
                                             ", conn);
@@ -545,7 +550,9 @@ public class Program
                 rows.Add(new ConfigRow(
                     StepName: r.GetString(0),
                     StepOrder: r.GetInt16(1),
-                    Enabled: r.GetBoolean(2)
+                    Enabled: r.GetBoolean(2),
+                    Action: r.GetString(3),
+                    PossibleActions: r.IsDBNull(4) ? null : r.GetString(4)
                 ));
             }
 
@@ -553,7 +560,7 @@ public class Program
         });
 
         //PUT endpoint for switching "enabled" flag on and off for one step in DB
-        app.MapPut("/api/steps/{stepName}", (string stepName, SetEnabledRequest body) =>
+        app.MapPut("/api/steps/{stepName}/checkbox", (string stepName, SetEnabledRequest body) =>
         {
             lock (_toggleLock) //preventing collisions
             {
@@ -561,7 +568,7 @@ public class Program
                 using var conn = new SqlConnection(connStr);
                 conn.Open();
 
-                //update current step and return results
+                //update current step checkbox and return results
                 using var cmd = new SqlCommand(@"UPDATE [Log].[ConversionStep]
                                                  SET [Enabled] = @Enabled
                                                  WHERE [StepName] = @StepName;
@@ -578,6 +585,61 @@ public class Program
                 return Results.Ok(new { stepName, enabled = body.Enabled });
             }
         });
+
+
+
+
+
+
+
+
+
+
+
+
+        //PUT endpoint for updating Action for one step in DB
+        app.MapPut("/api/steps/{stepName}/action", (string stepName, SetActionRequest body) =>
+        {
+            lock (_toggleLock)
+            {
+                //connect to DB
+                using var conn = new SqlConnection(connStr);
+                conn.Open();
+
+                //update current step Action and return results
+                using var cmd = new SqlCommand(@"UPDATE [Log].[ConversionStep]
+                                                 SET [Action] = @Action
+                                                 WHERE [StepName] = @StepName;
+                                                ", conn);
+
+                cmd.Parameters.Add(new SqlParameter("@StepName", SqlDbType.NVarChar, 255) { Value = stepName });
+
+                if (string.IsNullOrWhiteSpace(body.Action))
+                    cmd.Parameters.Add(new SqlParameter("@Action", SqlDbType.NVarChar, 255) { Value = DBNull.Value });
+                else
+                    cmd.Parameters.Add(new SqlParameter("@Action", SqlDbType.NVarChar, 255) { Value = body.Action });
+
+                var affected = cmd.ExecuteNonQuery();
+
+                if (affected == 0)
+                    return Results.NotFound($"No row found in [Log].[ConversionStep] with StepName='{stepName}'."); //error check
+
+                return Results.Ok(new { stepName, action = body.Action });
+            }
+        });
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
         //============================================================================
