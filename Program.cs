@@ -169,6 +169,10 @@
  * 
  * 10.
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ *  within Job History Tab:
+ *      make each job code into a hyperlink and once clicked leads to Tab 2 for that specific job code
+ *      might be better to set up new endpoints that use similar logic to the current endpoints for tab 2 but with a job code specified in the endpoint URL
+ *      this is to avoid changing the way tab 2 initially displays its information since we have logic that gets the most recent job code by default that we don't want to mess up
  * 
  * 11.
  * add current DB name after C3 Dashboard - "" within header row --> done
