@@ -413,6 +413,7 @@
                     <th>Step Order</th>
                     <th>Step Name</th>
                     <th>Action</th>
+                    <th>Change Action</th>
                 </tr>
             </thead>
             <tbody id="configStepsBody"></tbody>
@@ -995,89 +996,79 @@
                         tr.appendChild(td(step.stepName));
 
 
+                        // Action text column
+                        var displayAction = (step.action || "").trim();
+                        if (displayAction.toLowerCase() === "na") displayAction = "";
 
+                        var actionTextCell = document.createElement("td");
+                        actionTextCell.textContent = displayAction;
+                        tr.appendChild(actionTextCell);
 
+                        // Change Action dropdown column
+                        var tdActionSelect = document.createElement("td");
 
+                        var possibleActionsRaw = (step.possibleActions || "").trim();
+                        var possibleActionsList = [];
 
-
-
-
-                        // Action dropdown
-                        var tdAction = document.createElement("td");
-                        var select = document.createElement("select");
-                        select.dataset.stepName = step.stepName;
-                        select.disabled = uiLocked;
-
-                        // current DB value
-                        var currentAction = (step.action || "").trim();
-                        if (currentAction.toLowerCase() === "na") currentAction = "";
-
-                        // dropdown options from PossibleAction
-                        var options = [];
-                        if (step.possibleAction) {
-                            options = step.possibleAction.split("|");
-                        }
-
-                        // normalize options: remove blanks and treat "na" as blank display
-                        var normalizedOptions = [];
-                        for (var p = 0; p < options.length; p++) {
-                            var opt = (options[p] || "").trim();
-                            if (!opt) continue;
-
-                            if (opt.toLowerCase() === "na") {
-                                normalizedOptions.push("");
-                            } else {
-                                normalizedOptions.push(opt);
+                        if (possibleActionsRaw && possibleActionsRaw.toLowerCase() !== "na") {
+                            var splitValues = possibleActionsRaw.split("|");
+                            for (var p = 0; p < splitValues.length; p++) {
+                                var opt = (splitValues[p] || "").trim();
+                                if (!opt || opt.toLowerCase() === "na") continue;
+                                possibleActionsList.push(opt);
                             }
                         }
 
-                        // ensure current value is present even if not in PossibleAction
-                        var currentExists = false;
-                        for (var q = 0; q < normalizedOptions.length; q++) {
-                            if (normalizedOptions[q] === currentAction) {
-                                currentExists = true;
-                                break;
+                        if (possibleActionsList.length > 0) {
+                            var select = document.createElement("select");
+                            select.disabled = uiLocked;
+
+                            var placeholder = document.createElement("option");
+                            placeholder.value = "";
+                            placeholder.textContent = "-- Select --";
+                            placeholder.selected = true;
+                            select.appendChild(placeholder);
+
+                            for (var q = 0; q < possibleActionsList.length; q++) {
+                                var option = document.createElement("option");
+                                option.value = possibleActionsList[q];
+                                option.textContent = possibleActionsList[q];
+                                select.appendChild(option);
                             }
+
+                            select.onchange = function () {
+                                if (!select.value) return;
+
+                                var newValue = select.value;
+
+                                setStatus("Updating action for " + step.stepName + " => " + newValue + "...", false);
+
+                                httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName) + "/action",
+                                    JSON.stringify({ action: newValue }),
+                                    function () {
+                                        actionTextCell.textContent = newValue;
+                                        displayAction = newValue;
+                                        setStatus("Updated action for " + step.stepName + " => " + newValue, false);
+                                        select.value = "";
+                                    },
+                                    function (code, resp) {
+                                        setStatus("ERROR updating action for " + step.stepName + " (" + code + "): " + resp, true);
+                                        select.value = "";
+                                    }
+                                );
+                            };
+
+                            tdActionSelect.appendChild(select);
                         }
-                        if (!currentExists) {
-                            normalizedOptions.unshift(currentAction);
-                        }
 
-                        // build select options
-                        for (var r = 0; r < normalizedOptions.length; r++) {
-                            var option = document.createElement("option");
-                            option.value = normalizedOptions[r];
-                            option.textContent = normalizedOptions[r] === "" ? "" : normalizedOptions[r];
-                            if (normalizedOptions[r] === currentAction) {
-                                option.selected = true;
-                            }
-                            select.appendChild(option);
-                        }
+                        tr.appendChild(tdActionSelect);
 
-                        // handle change
-                        select.onchange = function () {
-                            if (uiLocked) return;
 
-                            var previousValue = currentAction;
-                            var newValue = select.value;
 
-                            setStatus("Updating action for " + step.stepName + " => " + (newValue || "[blank]") + "...", false);
 
-                            httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName) + "/action",
-                                JSON.stringify({ action: newValue === "" ? null : newValue }),
-                                function () {
-                                    currentAction = newValue;
-                                    setStatus("Updated action for " + step.stepName + " => " + (newValue || "[blank]"), false);
-                                },
-                                function (code, resp) {
-                                    select.value = previousValue;
-                                    setStatus("ERROR updating action for " + step.stepName + " (" + code + "): " + resp, true);
-                                }
-                            );
-                        };
 
-                        tdAction.appendChild(select);
-                        tr.appendChild(tdAction);
+
+                        
 
 
 
