@@ -181,7 +181,12 @@
  * 12. 
  * add filter option to Validation Log and System Exception Log tables
  * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
- * filter criteria: TBD
+ * filter criteria:
+ *  want to be able to filter by second column to second to last column on both tables
+ *  want to be able to filter by multiple columns at a time: ex. we filter by Document Name and it shows rows matching for that column, then we go to another filter and also filter by Property List Name
+ *  to also show rows with matching Document Name AND Property List Name
+ *  need to look into normal display for a multi column filter on a table on other sites
+ *  make sure filtering is done by "like" so matches are found that are similar and not only exact
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
