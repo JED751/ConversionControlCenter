@@ -989,6 +989,208 @@ public class Program
         });
 
 
+
+
+        //GET endpoint for Conversion Job Summary Table for a specific clicked job ID from Job History Tab
+        app.MapGet("/api/job/{jobId}/summary", (Guid jobId) =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"SELECT TOP (1) [ConversionJobId]
+                                     ,[Status]
+                                     ,CONVERT(TIME, ISNULL([EndDateTime], GETDATE()) - [StartDateTime]) AS [Duration]
+                                     ,[StartDateTime]
+                                     ,[EndDateTime]
+                                     ,[ExecutedBy]
+                                     ,[ExceptionErrorCount]
+                                     ,[ValidationErrorCount]
+                                     FROM [Log].[ConversionJob]
+                                     WHERE [ConversionJobId] = @JobId
+                                     ORDER BY [StartDateTime] DESC;
+                                    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+            if (!r.Read())
+                return Results.NotFound("No ConversionJob found for that JobId.");
+
+            var row = new ConversionJobSummaryRow(
+                r.GetGuid(0),
+                r.GetString(1),
+                r.GetTimeSpan(2),
+                r.GetDateTime(3),
+                r.IsDBNull(4) ? null : r.GetDateTime(4),
+                r.IsDBNull(5) ? null : r.GetString(5),
+                r.IsDBNull(6) ? 0 : r.GetInt16(6),
+                r.IsDBNull(7) ? 0 : r.GetInt16(7)
+            );
+
+            return Results.Ok(row);
+        });
+
+
+
+        //GET endpoint for Conversion Job Steps Table for a specific clicked job ID from Job History Tab
+        app.MapGet("/api/job/{jobId}/steps", (Guid jobId) =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"SELECT cs.[StepName]
+                                     ,[StepNumber] = ROW_NUMBER() OVER (ORDER BY cs.[StepOrder])
+                                     ,[DocumentName] = cs.[RootDocument]
+                                     ,[Status] = ISNULL(cjs.[Status], 'Pending')
+                                     ,[Duration] = CASE 
+                                         WHEN cjs.[StartDateTime] IS NULL THEN NULL
+                                         ELSE CONVERT(TIME, ISNULL(cjs.[EndDateTime], GETDATE()) - cjs.[StartDateTime])
+                                      END
+                                     ,cjs.[StartDateTime]
+                                     ,cjs.[EndDateTime]
+                                     ,cjs.[SourceRecordCount]
+                                     ,cjs.[DocumentRecordCount]
+                                     ,cjs.[WorkflowRecordCount]
+                                     ,cjs.[FinalRecordCount]
+                                     ,cjs.[ExceptionErrorCount]
+                                     ,cjs.[ValidationErrorCount]
+                                     FROM [Log].[ConversionStep] cs WITH (NOLOCK)
+                                     LEFT OUTER JOIN [Log].[ConversionJobStep] cjs WITH (NOLOCK)
+                                       ON cs.[StepName] = cjs.[StepName]
+                                      AND cjs.[ConversionJobId] = @JobId
+                                     WHERE cs.[Enabled] = 1
+                                     ORDER BY cs.[StepOrder] ASC;
+                                    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+
+            var rows = new List<ConversionJobStepRow>();
+            while (r.Read())
+            {
+                rows.Add(new ConversionJobStepRow(
+                    StepName: r.GetString(0),
+                    StepNumber: r.GetInt64(1),
+                    DocumentName: r.IsDBNull(2) ? null : r.GetString(2),
+                    Status: r.GetString(3),
+                    Duration: r.IsDBNull(4) ? null : r.GetTimeSpan(4),
+                    StartDateTime: r.IsDBNull(5) ? null : r.GetDateTime(5),
+                    EndDateTime: r.IsDBNull(6) ? null : r.GetDateTime(6),
+                    SourceRecordCount: r.IsDBNull(7) ? null : r.GetInt32(7),
+                    DocumentRecordCount: r.IsDBNull(8) ? null : r.GetInt32(8),
+                    WorkflowRecordCount: r.IsDBNull(9) ? null : r.GetInt32(9),
+                    FinalRecordCount: r.IsDBNull(10) ? null : r.GetInt32(10),
+                    ExceptionErrorCount: r.IsDBNull(11) ? null : Convert.ToInt16(r.GetValue(11)),
+                    ValidationErrorCount: r.IsDBNull(12) ? null : Convert.ToInt16(r.GetValue(12))
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, steps = rows });
+        });
+
+
+
+        //GET endpoint for Validation Log Table for a specific clicked job ID from Job History Tab
+        app.MapGet("/api/job/{jobId}/validation", (Guid jobId) =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"SELECT [ValidationLogId]
+                                     ,[DocumentName]
+                                     ,[DocumentBusinessKey]
+                                     ,[PropertyListName]
+                                     ,[PropertyName]
+                                     ,[PropertyValue]
+                                     ,[Message]
+                                     ,[ErrorCode]
+                                     ,[ErrorSeverity]
+                                     ,[LogDate]
+                                     FROM [Log].[ValidationLog]
+                                     WHERE [ConversionJobId] = @JobId
+                                     ORDER BY [ValidationLogId];
+                                    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+
+            var rows = new List<ValidationLogRow>();
+            while (r.Read())
+            {
+                rows.Add(new ValidationLogRow(
+                    ValidationLogId: r.GetInt64(0),
+                    DocumentName: r.GetString(1),
+                    DocumentBusinessKey: r.GetString(2),
+                    PropertyListName: r.GetString(3),
+                    PropertyName: r.GetString(4),
+                    PropertyValue: r.GetString(5),
+                    Message: r.GetString(6),
+                    ErrorCode: r.GetString(7),
+                    ErrorSeverity: r.GetString(8),
+                    LogDate: r.GetDateTime(9)
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        });
+
+
+
+
+        //GET endpoint for System Exception Log Table for a specific clicked job ID from Job History Tab
+        app.MapGet("/api/job/{jobId}/system-exception", (Guid jobId) =>
+        {
+            using var conn = new SqlConnection(connStr);
+            conn.Open();
+
+            using var cmd = new SqlCommand(@"SELECT [SystemExceptionLogId]
+                                     ,[DocumentName]
+                                     ,[DocumentBusinessKey]
+                                     ,[PropertyListName]
+                                     ,[PropertyName]
+                                     ,[PropertyValue]
+                                     ,[Message]
+                                     ,[Source]
+                                     ,[Type]
+                                     ,[StackTrace]
+                                     ,[LogDate]
+                                     FROM [Log].[SystemExceptionLog]
+                                     WHERE [ConversionJobId] = @JobId
+                                     ORDER BY [SystemExceptionLogId];
+                                    ", conn);
+
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId });
+
+            using var r = cmd.ExecuteReader();
+
+            var rows = new List<SystemExceptionLogRow>();
+            while (r.Read())
+            {
+                rows.Add(new SystemExceptionLogRow(
+                    SystemExceptionLogId: r.GetInt64(0),
+                    DocumentName: r.GetString(1),
+                    DocumentBusinessKey: r.GetString(2),
+                    PropertyListName: r.GetString(3),
+                    PropertyName: r.GetString(4),
+                    PropertyValue: r.GetString(5),
+                    Message: r.GetString(6),
+                    Source: r.GetString(7),
+                    Type: r.GetString(8),
+                    StackTrace: r.IsDBNull(9) ? null : r.GetString(9),
+                    LogDate: r.GetDateTime(10)
+                ));
+            }
+
+            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        });
+
+
+
+
+
+
         //============================================================================
         //INITIAL PAGE LOAD:
         //============================================================================
