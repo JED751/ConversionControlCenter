@@ -366,6 +366,16 @@
                 opacity: 0.6;
                 cursor: not-allowed;
             }
+
+        #tenRecentBody a {
+            color: var(--navActive);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+            #tenRecentBody a:hover {
+                text-decoration: underline;
+            }
     </style>
 </head>
 
@@ -1067,7 +1077,6 @@
 
 
 
-
                         
 
 
@@ -1373,10 +1382,29 @@
 
                 //rendering all rows
                 for (var i = 0; i < (data.jobs || []).length; i++) {
-                    var row = data.jobs[i];
+                    let row = data.jobs[i];
 
                     var tr = document.createElement("tr");
-                    tr.appendChild(td(row.conversionJobId));
+
+                    let currentJobId = row.conversionJobId;
+
+                    var tdJobId = document.createElement("td");
+                    var link = document.createElement("a");
+                    link.href = "#";
+                    link.textContent = currentJobId;
+                    link.onclick = function (e) {
+                        e.preventDefault();
+
+                        showTab("tab-summary");
+
+                        loadJobSummaryById(currentJobId);
+                        loadJobStepsDetailsById(currentJobId);
+                        loadValidationLogById(currentJobId);
+                        loadSystemExceptionLogById(currentJobId);
+                    };
+                    tdJobId.appendChild(link);
+                    tr.appendChild(tdJobId);
+
                     tr.appendChild(tdStatus(row.status));
                     tr.appendChild(td(row.duration));
                     tr.appendChild(td(row.startDateTime));
@@ -1392,6 +1420,187 @@
                 setStatus("ERROR loading ten recent (" + code + "): " + resp, true); //error check
             });
         }
+
+
+
+
+        function loadJobSummaryById(jobId) {
+            if (jobSummaryLoading) return;
+            jobSummaryLoading = true;
+
+            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/summary", null, function (text) {
+                var row = JSON.parse(text);
+                var tbody = document.getElementById("jobSummaryBody");
+                tbody.innerHTML = "";
+
+                function td(v) {
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                var tr = document.createElement("tr");
+                tr.appendChild(td(row.conversionJobId));
+                tr.appendChild(tdStatus(row.status));
+                tr.appendChild(td(row.duration));
+                tr.appendChild(td(row.startDateTime));
+                tr.appendChild(td(row.endDateTime));
+                tr.appendChild(td(row.executedBy));
+                tr.appendChild(tdNum(row.exceptionErrorCount));
+                tr.appendChild(tdNum(row.validationErrorCount));
+
+                tbody.appendChild(tr);
+
+                jobSummaryLoading = false;
+
+                // history view should not expose Reset Job button
+                updateResetJobButton(null);
+            }, function (code, resp) {
+                jobSummaryLoading = false;
+                updateResetJobButton(null);
+                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
+            });
+        }
+
+
+
+        function loadJobStepsDetailsById(jobId) {
+            if (jobStepsLoading) return;
+            jobStepsLoading = true;
+
+            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/steps", null, function (textSql) {
+                var data = JSON.parse(textSql);
+                var tbody = document.getElementById("jobStepsDetailsBody");
+                tbody.innerHTML = "";
+
+                function td(v) {
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                for (var i = 0; i < (data.steps || []).length; i++) {
+                    var row = data.steps[i];
+                    var tr = document.createElement("tr");
+
+                    tr.appendChild(td(row.stepNumber));
+                    tr.appendChild(td(row.stepName));
+                    tr.appendChild(td(row.documentName));
+                    tr.appendChild(tdStatus(row.status));
+                    tr.appendChild(td(row.duration));
+                    tr.appendChild(td(row.startDateTime));
+                    tr.appendChild(td(row.endDateTime));
+                    tr.appendChild(tdNum(row.sourceRecordCount));
+                    tr.appendChild(tdNum(row.documentRecordCount));
+                    tr.appendChild(tdNum(row.workflowRecordCount));
+                    tr.appendChild(tdNum(row.finalRecordCount));
+                    tr.appendChild(tdNum(row.exceptionErrorCount));
+                    tr.appendChild(tdNum(row.validationErrorCount));
+
+                    tbody.appendChild(tr);
+                }
+
+                jobStepsLoading = false;
+            }, function (code, resp) {
+                jobStepsLoading = false;
+                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true);
+            });
+        }
+
+
+
+        function loadValidationLogById(jobId) {
+            if (validationLoading) return;
+            validationLoading = true;
+
+            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/validation", null, function (textSql) {
+                var data = JSON.parse(textSql);
+                var tbody = document.getElementById("validationLogBody");
+                tbody.innerHTML = "";
+
+                function td(v) {
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                for (var i = 0; i < (data.logs || []).length; i++) {
+                    var row = data.logs[i];
+                    var tr = document.createElement("tr");
+
+                    tr.appendChild(td(row.validationLogId));
+                    tr.appendChild(td(row.documentName));
+                    tr.appendChild(td(row.documentBusinessKey));
+                    tr.appendChild(td(row.propertyListName));
+                    tr.appendChild(td(row.propertyName));
+                    tr.appendChild(td(row.propertyValue));
+                    tr.appendChild(td(row.message));
+                    tr.appendChild(td(row.errorCode));
+                    tr.appendChild(td(row.errorSeverity));
+                    tr.appendChild(td(row.logDate));
+
+                    tbody.appendChild(tr);
+                }
+
+                validationLoading = false;
+            }, function (code, resp) {
+                validationLoading = false;
+                setStatus("ERROR loading validation log (" + code + "): " + resp, true);
+            });
+        }
+
+
+
+        function loadSystemExceptionLogById(jobId) {
+            if (systemExceptionLoading) return;
+            systemExceptionLoading = true;
+
+            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/system-exception", null, function (textSql) {
+                var data = JSON.parse(textSql);
+                var tbody = document.getElementById("systemExceptionLogBody");
+                tbody.innerHTML = "";
+
+                function td(v) {
+                    var cell = document.createElement("td");
+                    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                    return cell;
+                }
+
+                for (var i = 0; i < (data.logs || []).length; i++) {
+                    var row = data.logs[i];
+                    var tr = document.createElement("tr");
+
+                    tr.appendChild(td(row.systemExceptionLogId));
+                    tr.appendChild(td(row.documentName));
+                    tr.appendChild(td(row.documentBusinessKey));
+                    tr.appendChild(td(row.propertyListName));
+                    tr.appendChild(td(row.propertyName));
+                    tr.appendChild(td(row.propertyValue));
+                    tr.appendChild(td(row.message));
+                    tr.appendChild(td(row.source));
+                    tr.appendChild(td(row.type));
+                    tr.appendChild(td(row.stackTrace));
+                    tr.appendChild(td(row.logDate));
+
+                    tbody.appendChild(tr);
+                }
+
+                systemExceptionLoading = false;
+            }, function (code, resp) {
+                systemExceptionLoading = false;
+                setStatus("ERROR loading system exception log (" + code + "): " + resp, true);
+            });
+        }
+
+
+
+
+
+
+
+
+
+
 
 
         //============================================================================
