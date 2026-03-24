@@ -248,7 +248,7 @@ record ConversionJobSummaryRow( //used in Conversion Job Summary table in Conver
 record ConversionJobStepRow( //used in Conversion Job Steps table in Conversion Job Summary tab
     string StepName,
     long StepNumber,
-    string? DocumentName,      
+    string? DocumentName,
     string Status,
     TimeSpan? Duration,
     DateTime? StartDateTime,
@@ -305,7 +305,7 @@ public class Program
     private static DateTime? _lastRunEnded = null;
     private static string? _lastStdOut = null;
     private static string? _lastStdErr = null;
-    
+
     //helper function for getting the path of the data conversion exe
     private static string GetDataConversionExePath() //To Do: configure
     {
@@ -809,6 +809,10 @@ public class Program
                 jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
             }
 
+            ////TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+            //var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
+
+
             //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
@@ -1107,7 +1111,7 @@ public class Program
 
             return Results.Ok(new { jobId, count = rows.Count, logs = rows });
         });
-        
+
         //GET endpoint for System Exception Log Table for a specific clicked job ID from Job History Tab
         app.MapGet("/api/job/{jobId}/system-exception", (Guid jobId) =>
         {
@@ -1157,7 +1161,7 @@ public class Program
 
             return Results.Ok(new { jobId, count = rows.Count, logs = rows });
         });
- 
+
 
         //============================================================================
         //INITIAL PAGE LOAD:
