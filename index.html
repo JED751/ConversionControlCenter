@@ -440,6 +440,26 @@
             <span class="spinner" aria-hidden="true"></span>
         </button>
 
+
+
+
+
+
+
+
+
+        <!--Historical view notice-->
+        <div id="historyViewNotice" class="status" style="display:none;">
+            <strong>Historical View</strong> — Job ID:
+            <strong><span id="historyViewJobId"></span></strong>.
+            Refresh returns to the latest job.
+        </div>
+
+
+
+
+
+
         <br />
 
         <div id="summaryTableWrapper">
@@ -724,6 +744,37 @@
         }
 
 
+
+
+
+
+
+        function showHistoricalViewNotice(jobId) {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = jobId || "";
+            notice.style.display = "inline-block";
+        }
+
+        function hideHistoricalViewNotice() {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = "";
+            notice.style.display = "none";
+        }
+
+
+
+
+
+
+
         //============================================================================
         //CONFIG TAB:
         //============================================================================
@@ -892,6 +943,17 @@
 
                     //SQL refresh with a slight delay to ensure everything fetched is fully updated
                     window.setTimeout(function () {
+
+
+
+
+
+                        hideHistoricalViewNotice();
+
+
+
+
+
                         loadJobSummary();
                         loadJobStepsDetails();
                         loadValidationLog();
@@ -1101,6 +1163,15 @@
 
             refreshBtnClicked = true; //update global value since Refresh has been clicked
             setRefreshBtnLoading(true); //update status of Refresh button to show loading spinner
+
+
+
+
+
+            hideHistoricalViewNotice();
+
+
+
 
             //refresh the four tables
             loadJobSummary();
@@ -1388,6 +1459,16 @@
 
                         showTab("tab-summary"); //switch to Conversion Job Summary Tab
 
+
+
+
+
+                        showHistoricalViewNotice(currentJobId);
+
+
+
+
+
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
@@ -1575,7 +1656,7 @@
                 for (var i = 0; i < (data.logs || []).length; i++) {
                     var row = data.logs[i];
                     var tr = document.createElement("tr");
-
+                    0
                     tr.appendChild(td(row.systemExceptionLogId));
                     tr.appendChild(td(row.documentName));
                     tr.appendChild(td(row.documentBusinessKey));
