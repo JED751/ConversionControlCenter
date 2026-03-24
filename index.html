@@ -999,46 +999,50 @@
                             );
                         };
 
+                        //add checkbox to table (Enabled column)
                         tdChk.appendChild(chk);
                         tr.appendChild(tdChk);
 
+                        //add step order and step name to table (Step Order and Step Name columns)
                         tr.appendChild(td(step.stepOrder));
                         tr.appendChild(td(step.stepName));
 
 
-                        // Action text column
+                        //add action to table (Action column)
                         var displayAction = (step.action || "").trim();
-                        if (displayAction.toLowerCase() === "na") displayAction = "";
-
+                        if (displayAction.toLowerCase() === "na") displayAction = ""; //leave actions in DB with value as "na" blank
                         var actionTextCell = document.createElement("td");
                         actionTextCell.textContent = displayAction;
                         tr.appendChild(actionTextCell);
 
-                        // Change Action dropdown column
+                        //add dropdown to change action (Change Action column)
                         var tdActionSelect = document.createElement("td");
 
-                        var possibleActionsRaw = (step.possibleActions || "").trim();
-                        var possibleActionsList = [];
+                        var possibleActionsRaw = step.possibleActions; //possible actions separated by "|" delimeter
+                        var possibleActionsList = []; //create a list for the possible actions
 
-                        if (possibleActionsRaw && possibleActionsRaw.toLowerCase() !== "na") {
-                            var splitValues = possibleActionsRaw.split("|");
-                            for (var p = 0; p < splitValues.length; p++) {
-                                var opt = (splitValues[p] || "").trim();
-                                if (!opt || opt.toLowerCase() === "na") continue;
+                        if (possibleActionsRaw) { //if not NULL, if NULL then Action is "na" in DB
+                            var splitValues = possibleActionsRaw.split("|"); //use delimeter
+
+                            for (var p = 0; p < splitValues.length; p++) { //add all possible actions to the list
+                                var opt = splitValues[p].trim();
+                                if (!opt) continue;
                                 possibleActionsList.push(opt);
                             }
                         }
 
-                        if (possibleActionsList.length > 0) {
-                            var select = document.createElement("select");
-                            select.disabled = uiLocked;
+                        if (possibleActionsList.length > 0) { //if possible actions were found
 
+                            //create a selection dropdown
+                            var select = document.createElement("select");
+                            select.disabled = uiLocked; //lock it while a Run occurs
                             var placeholder = document.createElement("option");
                             placeholder.value = "";
                             placeholder.textContent = "-- Select --";
                             placeholder.selected = true;
                             select.appendChild(placeholder);
 
+                            //add the values from possible actions to the drop down options
                             for (var q = 0; q < possibleActionsList.length; q++) {
                                 var option = document.createElement("option");
                                 option.value = possibleActionsList[q];
@@ -1046,13 +1050,15 @@
                                 select.appendChild(option);
                             }
 
+                            //function for when the action is changed in a row with the drop down
                             select.onchange = function () {
-                                if (!select.value) return;
+                                if (!select.value) return; //prevent potential overlapping changes
 
-                                var newValue = select.value;
+                                var newValue = select.value; //new value from user
 
                                 setStatus("Updating action for " + step.stepName + " => " + newValue + "...", false);
 
+                                //PUT function to call backend endpoint to update current step's Action
                                 httpRequest("PUT", "/api/steps/" + encodeURIComponent(step.stepName) + "/action",
                                     JSON.stringify({ action: newValue }),
                                     function () {
@@ -1062,7 +1068,7 @@
                                         select.value = "";
                                     },
                                     function (code, resp) {
-                                        setStatus("ERROR updating action for " + step.stepName + " (" + code + "): " + resp, true);
+                                        setStatus("ERROR updating action for " + step.stepName + " (" + code + "): " + resp, true); //error check
                                         select.value = "";
                                     }
                                 );
@@ -1072,23 +1078,6 @@
                         }
 
                         tr.appendChild(tdActionSelect);
-
-
-
-
-
-                        
-
-
-
-
-
-
-
-
-
-
-
 
                         tbody.appendChild(tr);
                     })(configData.steps[i]);
@@ -1310,7 +1299,7 @@
                 validationLoading = false; //end of SQL retrieval
             }, function (code, resp) {
                 validationLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
+                setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
             });
         }
 
@@ -1357,7 +1346,7 @@
                 systemExceptionLoading = false; //end of SQL retrieval
             }, function (code, resp) {
                 systemExceptionLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
+                setStatus("ERROR loading system exception log (" + code + "): " + resp, true);
             });
         }
 
@@ -1386,17 +1375,20 @@
 
                     var tr = document.createElement("tr");
 
+                    //fill in job ID of current row and make it a hyperlink
                     let currentJobId = row.conversionJobId;
-
                     var tdJobId = document.createElement("td");
                     var link = document.createElement("a");
                     link.href = "#";
                     link.textContent = currentJobId;
+
+                    //function for when one of the hyperlinks is clicked on
                     link.onclick = function (e) {
-                        e.preventDefault();
+                        e.preventDefault(); //preventing default submission
 
-                        showTab("tab-summary");
+                        showTab("tab-summary"); //switch to Conversion Job Summary Tab
 
+                        //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
                         loadValidationLogById(currentJobId);
@@ -1405,6 +1397,7 @@
                     tdJobId.appendChild(link);
                     tr.appendChild(tdJobId);
 
+                    //adding other column data
                     tr.appendChild(tdStatus(row.status));
                     tr.appendChild(td(row.duration));
                     tr.appendChild(td(row.startDateTime));
@@ -1415,30 +1408,32 @@
 
                     tbody.appendChild(tr);
                 }
-
             }, function (code, resp) {
                 setStatus("ERROR loading ten recent (" + code + "): " + resp, true); //error check
             });
         }
 
-
-
-
+        //Conversion Job Summary Table (historical version)
         function loadJobSummaryById(jobId) {
+
+            //checks for SQL requests
             if (jobSummaryLoading) return;
             jobSummaryLoading = true;
 
+            //GET function to call backend endpoint to get the Conversion Job Summary Table rows for a specific job ID
             httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/summary", null, function (text) {
-                var row = JSON.parse(text);
+                var row = JSON.parse(text); //parsing returned JSON
+                //clearing existing rows
                 var tbody = document.getElementById("jobSummaryBody");
                 tbody.innerHTML = "";
 
-                function td(v) {
+                function td(v) { //creating table data
                     var cell = document.createElement("td");
                     cell.appendChild(document.createTextNode(v == null ? "" : v));
                     return cell;
                 }
 
+                //creating table rows
                 var tr = document.createElement("tr");
                 tr.appendChild(td(row.conversionJobId));
                 tr.appendChild(tdStatus(row.status));
@@ -1451,34 +1446,37 @@
 
                 tbody.appendChild(tr);
 
-                jobSummaryLoading = false;
+                jobSummaryLoading = false; //end of SQL retrieval
 
-                // history view should not expose Reset Job button
-                updateResetJobButton(null);
+                updateResetJobButton(null); //historical view should not expose Reset Job button
             }, function (code, resp) {
-                jobSummaryLoading = false;
+                jobSummaryLoading = false; //end of SQL retrieval
                 updateResetJobButton(null);
-                setStatus("ERROR loading job summary (" + code + "): " + resp, true);
+                setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
             });
         }
 
-
-
+        //Conversion Job Steps Table (historical version)
         function loadJobStepsDetailsById(jobId) {
+
+            //checks for SQL requests
             if (jobStepsLoading) return;
             jobStepsLoading = true;
 
+            //GET function to call backend endpoint to get the Conversion Job Steps Table rows for a specific job ID
             httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/steps", null, function (textSql) {
-                var data = JSON.parse(textSql);
+                var data = JSON.parse(textSql); //parsing returned JSON
+                //clearing existing rows
                 var tbody = document.getElementById("jobStepsDetailsBody");
                 tbody.innerHTML = "";
 
-                function td(v) {
+                function td(v) { //creating table data
                     var cell = document.createElement("td");
                     cell.appendChild(document.createTextNode(v == null ? "" : v));
                     return cell;
                 }
 
+                //rendering all rows
                 for (var i = 0; i < (data.steps || []).length; i++) {
                     var row = data.steps[i];
                     var tr = document.createElement("tr");
@@ -1486,7 +1484,7 @@
                     tr.appendChild(td(row.stepNumber));
                     tr.appendChild(td(row.stepName));
                     tr.appendChild(td(row.documentName));
-                    tr.appendChild(tdStatus(row.status));
+                    tr.appendChild(tdStatus(row.status)); //including "Pending" status
                     tr.appendChild(td(row.duration));
                     tr.appendChild(td(row.startDateTime));
                     tr.appendChild(td(row.endDateTime));
@@ -1500,30 +1498,34 @@
                     tbody.appendChild(tr);
                 }
 
-                jobStepsLoading = false;
+                jobStepsLoading = false; //end of SQL retrieval
             }, function (code, resp) {
-                jobStepsLoading = false;
-                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true);
+                jobStepsLoading = false; //end of SQL retrieval
+                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
             });
         }
 
-
-
+        //Validation Log Table (historical version)
         function loadValidationLogById(jobId) {
+
+            //checks for SQL requests
             if (validationLoading) return;
             validationLoading = true;
 
+            //GET function to call backend endpoint to get the Validation Log Table rows rows for a specific job ID
             httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/validation", null, function (textSql) {
-                var data = JSON.parse(textSql);
+                var data = JSON.parse(textSql); //parsing returned JSON
+                //clearing existing rows
                 var tbody = document.getElementById("validationLogBody");
                 tbody.innerHTML = "";
 
-                function td(v) {
+                function td(v) { //creating table data
                     var cell = document.createElement("td");
                     cell.appendChild(document.createTextNode(v == null ? "" : v));
                     return cell;
                 }
 
+                //rendering all rows
                 for (var i = 0; i < (data.logs || []).length; i++) {
                     var row = data.logs[i];
                     var tr = document.createElement("tr");
@@ -1542,30 +1544,34 @@
                     tbody.appendChild(tr);
                 }
 
-                validationLoading = false;
+                validationLoading = false; //end of SQL retrieval
             }, function (code, resp) {
-                validationLoading = false;
-                setStatus("ERROR loading validation log (" + code + "): " + resp, true);
+                validationLoading = false; //end of SQL retrieval
+                setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
             });
         }
 
-
-
+        //System Exception Log Table (historical version)
         function loadSystemExceptionLogById(jobId) {
+
+            //checks for SQL requests
             if (systemExceptionLoading) return;
             systemExceptionLoading = true;
 
+            //GET function to call backend endpoint to get the System Exception Log Table rows for a specific job ID
             httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/system-exception", null, function (textSql) {
-                var data = JSON.parse(textSql);
+                var data = JSON.parse(textSql); //parsing returned JSON
+                //clearing existing rows
                 var tbody = document.getElementById("systemExceptionLogBody");
                 tbody.innerHTML = "";
 
-                function td(v) {
+                function td(v) { //creating table data
                     var cell = document.createElement("td");
                     cell.appendChild(document.createTextNode(v == null ? "" : v));
                     return cell;
                 }
 
+                //rendering all rows
                 for (var i = 0; i < (data.logs || []).length; i++) {
                     var row = data.logs[i];
                     var tr = document.createElement("tr");
@@ -1585,22 +1591,12 @@
                     tbody.appendChild(tr);
                 }
 
-                systemExceptionLoading = false;
+                systemExceptionLoading = false; //end of SQL retrieval
             }, function (code, resp) {
-                systemExceptionLoading = false;
+                systemExceptionLoading = false; //end of SQL retrieval
                 setStatus("ERROR loading system exception log (" + code + "): " + resp, true);
             });
         }
-
-
-
-
-
-
-
-
-
-
 
 
         //============================================================================
