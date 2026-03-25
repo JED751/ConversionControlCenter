@@ -440,25 +440,12 @@
             <span class="spinner" aria-hidden="true"></span>
         </button>
 
-
-
-
-
-
-
-
-
-        <!--Historical view notice-->
+        <!--Historical view indicator-->
         <div id="historyViewNotice" class="status" style="display:none;">
             <strong>Historical View</strong> — Job ID:
             <strong><span id="historyViewJobId"></span></strong>.
             Refresh returns to the latest job.
         </div>
-
-
-
-
-
 
         <br />
 
@@ -744,37 +731,6 @@
         }
 
 
-
-
-
-
-
-        function showHistoricalViewNotice(jobId) {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = jobId || "";
-            notice.style.display = "inline-block";
-        }
-
-        function hideHistoricalViewNotice() {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = "";
-            notice.style.display = "none";
-        }
-
-
-
-
-
-
-
         //============================================================================
         //CONFIG TAB:
         //============================================================================
@@ -944,15 +900,7 @@
                     //SQL refresh with a slight delay to ensure everything fetched is fully updated
                     window.setTimeout(function () {
 
-
-
-
-
-                        hideHistoricalViewNotice();
-
-
-
-
+                        hideHistoricalViewNotice(); //hide the indicator for historical view to user
 
                         loadJobSummary();
                         loadJobStepsDetails();
@@ -1164,14 +1112,7 @@
             refreshBtnClicked = true; //update global value since Refresh has been clicked
             setRefreshBtnLoading(true); //update status of Refresh button to show loading spinner
 
-
-
-
-
-            hideHistoricalViewNotice();
-
-
-
+            hideHistoricalViewNotice(); //hide the indicator for historical view to user
 
             //refresh the four tables
             loadJobSummary();
@@ -1198,6 +1139,28 @@
             btn.disabled = isLoading;
             if (isLoading) btn.classList.add("loading");
             else btn.classList.remove("loading");
+        }
+
+        //function to show the historical view indicator
+        function showHistoricalViewNotice(jobId) {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = jobId || "";
+            notice.style.display = "inline-block";
+        }
+
+        //function to hide the historical view indicator
+        function hideHistoricalViewNotice() {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = "";
+            notice.style.display = "none";
         }
 
         //Conversion Job Summary Table
@@ -1459,15 +1422,7 @@
 
                         showTab("tab-summary"); //switch to Conversion Job Summary Tab
 
-
-
-
-
-                        showHistoricalViewNotice(currentJobId);
-
-
-
-
+                        showHistoricalViewNotice(currentJobId); //show the indicator for historical view to user
 
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
