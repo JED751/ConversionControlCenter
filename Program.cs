@@ -173,7 +173,7 @@
  *      make each job code into a hyperlink and once clicked leads to Tab 2 for that specific job code --> done
  *      might be better to set up new endpoints that use similar logic to the current endpoints for tab 2 but with a job code specified in the endpoint URL --> done
  *      this is to avoid changing the way tab 2 initially displays its information since we have logic that gets the most recent job code by default that we don't want to mess up --> done
- *      add indicator that user is currently within a historcal view when a hyperlink is clicked on and Tab 2 opens
+ *      add indicator that user is currently within a historcal view when a hyperlink is clicked on and Tab 2 opens --> done
  * 
  * 11.
  * add current DB name after C3 Dashboard - "" within header row --> done
@@ -188,6 +188,9 @@
  *  to also show rows with matching Document Name AND Property List Name
  *  need to look into normal display for a multi column filter on a table on other sites
  *  make sure filtering is done by "like" so matches are found that are similar and not only exact
+ *  potential additions to this user story:
+ *      add a "clear filters" button that clears all current inputs in all textboxes
+ *      add a number of results returned for each table that updates as a filter is applied
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
@@ -803,15 +806,15 @@ public class Program
         app.MapGet("/api/job/validation", () =>
         {
             //use job ID of latest job
-            Guid jobId;
-            lock (_runLock)
-            {
-                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-            }
+            //Guid jobId;
+            //lock (_runLock)
+            //{
+            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+            //}
 
-            ////TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
-            //var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
-
+            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+            var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
+            
 
             //connect to DB
             using var conn = new SqlConnection(connStr);

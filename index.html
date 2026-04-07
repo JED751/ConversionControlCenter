@@ -440,12 +440,25 @@
             <span class="spinner" aria-hidden="true"></span>
         </button>
 
-        <!--Historical view indicator-->
+
+
+
+
+
+
+
+
+        <!--Historical view notice-->
         <div id="historyViewNotice" class="status" style="display:none;">
             <strong>Historical View</strong> — Job ID:
             <strong><span id="historyViewJobId"></span></strong>.
             Refresh returns to the latest job.
         </div>
+
+
+
+
+
 
         <br />
 
@@ -501,10 +514,26 @@
 
         <br /><br />
 
-        <h2>Validation Log</h2>
+        <h2>Validation Log (Temporary Data)</h2>
 
         <!--Validation Log Table-->
         <table>
+            <!--<thead>
+                <tr>
+                    <th>Validation Log Id</th>
+                    <th>Document Name</th>
+                    <th>Document Business Key</th>
+                    <th>Property List Name</th>
+                    <th>Property Name</th>
+                    <th>Property Value</th>
+                    <th>Message</th>
+                    <th>Error Code</th>
+                    <th>Error Severity</th>
+                    <th>Log Date</th>
+                </tr>
+            </thead>-->
+
+
             <thead>
                 <tr>
                     <th>Validation Log Id</th>
@@ -518,7 +547,14 @@
                     <th>Error Severity</th>
                     <th>Log Date</th>
                 </tr>
+
+                <tr id="validationFilterRow"></tr>
+
             </thead>
+
+
+
+
             <tbody id="validationLogBody"></tbody>
         </table>
 
@@ -593,6 +629,23 @@
         var systemExceptionLoading = false;
 
         var refreshBtnClicked = false; //used for Reset Job button functionality
+
+
+
+
+
+
+
+        var validationRows = [];
+        var systemExceptionRows = [];
+
+        var validationFilters = {};
+        var systemExceptionFilters = {};
+
+
+
+
+
 
         //helper function for HTTP requests to backend
         function httpRequest(method, url, body, onSuccess, onError) {
@@ -729,6 +782,37 @@
             var hash = (location.hash || "").replace("#", "").trim(); //using built in browser property location.hash to get the #[tab-name] then trimming it to just [tab-name]
             return hash ? hash : null;
         }
+
+
+
+
+
+
+
+        function showHistoricalViewNotice(jobId) {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = jobId || "";
+            notice.style.display = "inline-block";
+        }
+
+        function hideHistoricalViewNotice() {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = "";
+            notice.style.display = "none";
+        }
+
+
+
+
+
 
 
         //============================================================================
@@ -900,7 +984,15 @@
                     //SQL refresh with a slight delay to ensure everything fetched is fully updated
                     window.setTimeout(function () {
 
-                        hideHistoricalViewNotice(); //hide the indicator for historical view to user
+
+
+
+
+                        hideHistoricalViewNotice();
+
+
+
+
 
                         loadJobSummary();
                         loadJobStepsDetails();
@@ -1112,7 +1204,14 @@
             refreshBtnClicked = true; //update global value since Refresh has been clicked
             setRefreshBtnLoading(true); //update status of Refresh button to show loading spinner
 
-            hideHistoricalViewNotice(); //hide the indicator for historical view to user
+
+
+
+
+            hideHistoricalViewNotice();
+
+
+
 
             //refresh the four tables
             loadJobSummary();
@@ -1139,28 +1238,6 @@
             btn.disabled = isLoading;
             if (isLoading) btn.classList.add("loading");
             else btn.classList.remove("loading");
-        }
-
-        //function to show the historical view indicator
-        function showHistoricalViewNotice(jobId) {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = jobId || "";
-            notice.style.display = "inline-block";
-        }
-
-        //function to hide the historical view indicator
-        function hideHistoricalViewNotice() {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = "";
-            notice.style.display = "none";
         }
 
         //Conversion Job Summary Table
@@ -1301,34 +1378,59 @@
             //GET function to call backend endpoint to get the Validation Log Table rows
             httpRequest("GET", "/api/job/validation", null, function (textSql) {
                 var data = JSON.parse(textSql); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("validationLogBody");
-                tbody.innerHTML = "";
 
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
 
-                //rendering all rows
-                for (var i = 0; i < (data.logs || []).length; i++) {
-                    var row = data.logs[i];
-                    var tr = document.createElement("tr");
 
-                    tr.appendChild(td(row.validationLogId));
-                    tr.appendChild(td(row.documentName));
-                    tr.appendChild(td(row.documentBusinessKey));
-                    tr.appendChild(td(row.propertyListName));
-                    tr.appendChild(td(row.propertyName));
-                    tr.appendChild(td(row.propertyValue));
-                    tr.appendChild(td(row.message));
-                    tr.appendChild(td(row.errorCode));
-                    tr.appendChild(td(row.errorSeverity));
-                    tr.appendChild(td(row.logDate));
 
-                    tbody.appendChild(tr);
-                }
+
+                ////clearing existing rows
+                //var tbody = document.getElementById("validationLogBody");
+                //tbody.innerHTML = "";
+
+
+
+
+
+                //function td(v) { //creating table data
+                //    var cell = document.createElement("td");
+                //    cell.appendChild(document.createTextNode(v == null ? "" : v));
+                //    return cell;
+                //}
+
+
+
+
+
+
+                validationRows = data.logs || [];
+
+                //console.log(validationRows[0]);
+                renderValidationTable();
+
+
+
+
+
+
+
+                ////rendering all rows
+                //for (var i = 0; i < (data.logs || []).length; i++) {
+                //    var row = data.logs[i];
+                //    var tr = document.createElement("tr");
+
+                //    tr.appendChild(td(row.validationLogId));
+                //    tr.appendChild(td(row.documentName));
+                //    tr.appendChild(td(row.documentBusinessKey));
+                //    tr.appendChild(td(row.propertyListName));
+                //    tr.appendChild(td(row.propertyName));
+                //    tr.appendChild(td(row.propertyValue));
+                //    tr.appendChild(td(row.message));
+                //    tr.appendChild(td(row.errorCode));
+                //    tr.appendChild(td(row.errorSeverity));
+                //    tr.appendChild(td(row.logDate));
+
+                //    tbody.appendChild(tr);
+                //}
 
                 validationLoading = false; //end of SQL retrieval
             }, function (code, resp) {
@@ -1336,6 +1438,106 @@
                 setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
             });
         }
+
+
+        function renderValidationTable() {
+
+            var tbody = document.getElementById("validationLogBody");
+            tbody.innerHTML = "";
+
+            for (var i = 0; i < validationRows.length; i++) {
+
+                var row = validationRows[i];
+
+                if (!rowMatchesFilters(row, validationFilters)) continue;
+
+                var tr = document.createElement("tr");
+
+                function td(v) {
+                    var c = document.createElement("td");
+                    c.textContent = v == null ? "" : v;
+                    return c;
+                }
+
+                tr.appendChild(td(row.validationLogId));
+                tr.appendChild(td(row.documentName));
+                tr.appendChild(td(row.documentBusinessKey));
+                tr.appendChild(td(row.propertyListName));
+                tr.appendChild(td(row.propertyName));
+                tr.appendChild(td(row.propertyValue));
+                tr.appendChild(td(row.message));
+                tr.appendChild(td(row.errorCode));
+                tr.appendChild(td(row.errorSeverity));
+                tr.appendChild(td(row.logDate));
+
+                tbody.appendChild(tr);
+            }
+        }
+
+
+        function rowMatchesFilters(row, filters) {
+
+            for (var key in filters) {
+
+                var val = filters[key];
+                if (!val) continue;
+
+                var cell = (row[key] || "").toString().toLowerCase();
+
+                if (cell.indexOf(val.toLowerCase()) === -1) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+
+        function buildValidationFilters() {
+
+            var row = document.getElementById("validationFilterRow");
+            row.innerHTML = "";
+
+            var keys = [
+                null,
+                "documentName",
+                "documentBusinessKey",
+                "propertyListName",
+                "propertyName",
+                "propertyValue",
+                "message",
+                "errorCode",
+                "errorSeverity",
+                null
+            ];
+
+            for (var i = 0; i < keys.length; i++) {
+
+                var th = document.createElement("th");
+
+                if (keys[i]) {
+
+                    var input = document.createElement("input");
+
+                    input.style.width = "95%";
+
+                    (function (key) {
+                        input.oninput = function () {
+                            validationFilters[key] = this.value;
+                            renderValidationTable();
+                        };
+                    })(keys[i]);
+
+                    th.appendChild(input);
+                }
+
+                row.appendChild(th);
+            }
+        }
+
+
+
+
 
         //System Exception Log Table
         function loadSystemExceptionLog() {
@@ -1422,7 +1624,15 @@
 
                         showTab("tab-summary"); //switch to Conversion Job Summary Tab
 
-                        showHistoricalViewNotice(currentJobId); //show the indicator for historical view to user
+
+
+
+
+                        showHistoricalViewNotice(currentJobId);
+
+
+
+
 
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
@@ -1640,6 +1850,17 @@
         //============================================================================
         loadDbName(); //getting current DB to display on page title
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
+
+
+
+
+        buildValidationFilters();
+        //buildSystemExceptionFilters();
+
+
+
+
+
         var initialTab = getActiveTabFromUrl() || "tab-config"; //config tab is the default tab
         showTab(initialTab); //loading initial tab or previous tab upon browser refresh
     </script>
