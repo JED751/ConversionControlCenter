@@ -440,25 +440,12 @@
             <span class="spinner" aria-hidden="true"></span>
         </button>
 
-
-
-
-
-
-
-
-
         <!--Historical view notice-->
         <div id="historyViewNotice" class="status" style="display:none;">
             <strong>Historical View</strong> — Job ID:
             <strong><span id="historyViewJobId"></span></strong>.
             Refresh returns to the latest job.
         </div>
-
-
-
-
-
 
         <br />
 
@@ -518,22 +505,6 @@
 
         <!--Validation Log Table-->
         <table>
-            <!--<thead>
-                <tr>
-                    <th>Validation Log Id</th>
-                    <th>Document Name</th>
-                    <th>Document Business Key</th>
-                    <th>Property List Name</th>
-                    <th>Property Name</th>
-                    <th>Property Value</th>
-                    <th>Message</th>
-                    <th>Error Code</th>
-                    <th>Error Severity</th>
-                    <th>Log Date</th>
-                </tr>
-            </thead>-->
-
-
             <thead>
                 <tr>
                     <th>Validation Log Id</th>
@@ -547,14 +518,9 @@
                     <th>Error Severity</th>
                     <th>Log Date</th>
                 </tr>
-
+                <!--Filterting row-->
                 <tr id="validationFilterRow"></tr>
-
             </thead>
-
-
-
-
             <tbody id="validationLogBody"></tbody>
         </table>
 
@@ -630,22 +596,13 @@
 
         var refreshBtnClicked = false; //used for Reset Job button functionality
 
-
-
-
-
-
-
+        //Validation Log table filters
         var validationRows = [];
-        var systemExceptionRows = [];
-
         var validationFilters = {};
+
+        //System Exception Log filters
+        var systemExceptionRows = [];
         var systemExceptionFilters = {};
-
-
-
-
-
 
         //helper function for HTTP requests to backend
         function httpRequest(method, url, body, onSuccess, onError) {
@@ -782,37 +739,6 @@
             var hash = (location.hash || "").replace("#", "").trim(); //using built in browser property location.hash to get the #[tab-name] then trimming it to just [tab-name]
             return hash ? hash : null;
         }
-
-
-
-
-
-
-
-        function showHistoricalViewNotice(jobId) {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = jobId || "";
-            notice.style.display = "inline-block";
-        }
-
-        function hideHistoricalViewNotice() {
-            var notice = document.getElementById("historyViewNotice");
-            var jobIdSpan = document.getElementById("historyViewJobId");
-
-            if (!notice || !jobIdSpan) return;
-
-            jobIdSpan.textContent = "";
-            notice.style.display = "none";
-        }
-
-
-
-
-
 
 
         //============================================================================
@@ -984,16 +910,9 @@
                     //SQL refresh with a slight delay to ensure everything fetched is fully updated
                     window.setTimeout(function () {
 
+                        hideHistoricalViewNotice(); //hide historical view indicator
 
-
-
-
-                        hideHistoricalViewNotice();
-
-
-
-
-
+                        //load tables
                         loadJobSummary();
                         loadJobStepsDetails();
                         loadValidationLog();
@@ -1204,14 +1123,7 @@
             refreshBtnClicked = true; //update global value since Refresh has been clicked
             setRefreshBtnLoading(true); //update status of Refresh button to show loading spinner
 
-
-
-
-
-            hideHistoricalViewNotice();
-
-
-
+            hideHistoricalViewNotice(); //hide historical view indicator
 
             //refresh the four tables
             loadJobSummary();
@@ -1238,6 +1150,28 @@
             btn.disabled = isLoading;
             if (isLoading) btn.classList.add("loading");
             else btn.classList.remove("loading");
+        }
+
+        //function to show the historical view indicator
+        function showHistoricalViewNotice(jobId) {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = jobId || "";
+            notice.style.display = "inline-block";
+        }
+
+        //function to hide the historical view indicator
+        function hideHistoricalViewNotice() {
+            var notice = document.getElementById("historyViewNotice");
+            var jobIdSpan = document.getElementById("historyViewJobId");
+
+            if (!notice || !jobIdSpan) return;
+
+            jobIdSpan.textContent = "";
+            notice.style.display = "none";
         }
 
         //Conversion Job Summary Table
@@ -1368,7 +1302,7 @@
             });
         }
 
-        //Validation Log Table
+        //function to retrieve and load the data within the Validation Log Table
         function loadValidationLog() {
 
             //checks for SQL requests
@@ -1383,9 +1317,7 @@
 
 
 
-                ////clearing existing rows
-                //var tbody = document.getElementById("validationLogBody");
-                //tbody.innerHTML = "";
+
 
 
 
@@ -1401,16 +1333,11 @@
 
 
 
+                
+                validationRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
 
-                validationRows = data.logs || [];
-
-                //console.log(validationRows[0]);
-                renderValidationTable();
-
-
-
-
-
+                
+                renderValidationTable(); //displaying the data on the frontend
 
 
                 ////rendering all rows
@@ -1439,24 +1366,25 @@
             });
         }
 
-
+        //function to display the data within the Validation Log Table
         function renderValidationTable() {
 
+            //clearing existing rows
             var tbody = document.getElementById("validationLogBody");
             tbody.innerHTML = "";
 
-            for (var i = 0; i < validationRows.length; i++) {
+            for (var i = 0; i < validationRows.length; i++) { //for all rows in Validation Log
 
-                var row = validationRows[i];
+                var row = validationRows[i]; //current row
 
-                if (!rowMatchesFilters(row, validationFilters)) continue;
+                if (!rowMatchesFilters(row, validationFilters)) continue; //if the current row does not match the filters, continue to the next row
 
                 var tr = document.createElement("tr");
 
-                function td(v) {
-                    var c = document.createElement("td");
-                    c.textContent = v == null ? "" : v;
-                    return c;
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.textContent = v == null ? "" : v; //null values display as empty cells
+                    return cell;
                 }
 
                 tr.appendChild(td(row.validationLogId));
@@ -1470,13 +1398,13 @@
                 tr.appendChild(td(row.errorSeverity));
                 tr.appendChild(td(row.logDate));
 
-                tbody.appendChild(tr);
+                tbody.appendChild(tr); //add the current row to the page
             }
         }
 
-
+        //function to check if a row matches all currently active filters
         function rowMatchesFilters(row, filters) {
-
+            //here
             for (var key in filters) {
 
                 var val = filters[key];
