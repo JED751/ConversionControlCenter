@@ -1333,10 +1333,10 @@
 
 
 
-                
+
                 validationRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
 
-                
+
                 renderValidationTable(); //displaying the data on the frontend
 
 
@@ -1404,28 +1404,30 @@
 
         //function to check if a row matches all currently active filters
         function rowMatchesFilters(row, filters) {
-            //here
-            for (var key in filters) {
 
-                var val = filters[key];
-                if (!val) continue;
+            for (var key in filters) { //looping through all values in the filters object
 
-                var cell = (row[key] || "").toString().toLowerCase();
+                var val = filters[key]; //getting the value of the current filter
+                if (!val) continue; //skipping empty filters
 
-                if (cell.indexOf(val.toLowerCase()) === -1) {
-                    return false;
+                var cell = (row[key] || "").toString().toLowerCase(); //getting the value of the current cell within the current row
+
+                if (cell.indexOf(val.toLowerCase()) === -1) { //checking for a match between the current cell and the filter value with indexOf, -1 means no match was found
+                    return false; //do not show the row if one of the filters fail
                 }
             }
 
-            return true;
+            return true; //show the row if it matched all active filters
         }
 
-
+        //function that builds the filter input boxes in the filter row for the Validation Log table
         function buildValidationFilters() {
 
+            //get the filters row in the Validation Log table
             var row = document.getElementById("validationFilterRow");
             row.innerHTML = "";
 
+            //filters are only present from document name to error severity
             var keys = [
                 null,
                 "documentName",
@@ -1439,16 +1441,17 @@
                 null
             ];
 
-            for (var i = 0; i < keys.length; i++) {
+            for (var i = 0; i < keys.length; i++) { //loop through all filters
 
                 var th = document.createElement("th");
 
-                if (keys[i]) {
+                if (keys[i]) { //if a filter exists for this column
 
-                    var input = document.createElement("input");
+                    var input = document.createElement("input"); //create a textbox for user input
 
                     input.style.width = "95%";
 
+                    //re render the table as the user inputs into the textboxes to progressively apply the filter
                     (function (key) {
                         input.oninput = function () {
                             validationFilters[key] = this.value;
@@ -1456,16 +1459,12 @@
                         };
                     })(keys[i]);
 
-                    th.appendChild(input);
+                    th.appendChild(input); //add the textbox to the current filter cell
                 }
 
                 row.appendChild(th);
             }
         }
-
-
-
-
 
         //System Exception Log Table
         function loadSystemExceptionLog() {
@@ -1552,15 +1551,7 @@
 
                         showTab("tab-summary"); //switch to Conversion Job Summary Tab
 
-
-
-
-
-                        showHistoricalViewNotice(currentJobId);
-
-
-
-
+                        showHistoricalViewNotice(currentJobId); //show historical view indicator
 
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
@@ -1749,7 +1740,7 @@
                 for (var i = 0; i < (data.logs || []).length; i++) {
                     var row = data.logs[i];
                     var tr = document.createElement("tr");
-                    
+
                     tr.appendChild(td(row.systemExceptionLogId));
                     tr.appendChild(td(row.documentName));
                     tr.appendChild(td(row.documentBusinessKey));
@@ -1781,11 +1772,8 @@
 
 
 
-
-        buildValidationFilters();
+        buildValidationFilters(); //building the filters for the Validation Log table
         //buildSystemExceptionFilters();
-
-
 
 
 
