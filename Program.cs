@@ -188,14 +188,14 @@
  *  to also show rows with matching Document Name AND Property List Name
  *  need to look into normal display for a multi column filter on a table on other sites
  *  make sure filtering is done by "like" so matches are found that are similar and not only exact
- *  potential additions to this user story:
- *      add a "clear filters" button that clears all current inputs in all textboxes
- *      add a number of results returned for each table that updates as a filter is applied
+ *  additions to this user story:
+ *      add a "clear filters" button that clears all current inputs in all textboxes to reset filtering
+ *      combining most recent and historical versions of Validation Log endpoints/System exception log endpoints
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
- * might be slightly difficult to implement but possibly a drop down menu on the site that reads all of the DB names from SQL server
- * then user can select from these and path in GetDataConversionExePath function automatically changes and user is now running jobs in desired DB
+ * might be slightly difficult to implement but possibly a drop down menu on the site that reads all of the DB names from SQL server --> not in scope
+ *  then user can select from these and path in GetDataConversionExePath function automatically changes and user is now running jobs in desired DB
  * 
  * 
  * Final:
@@ -812,8 +812,8 @@ public class Program
             //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
             //}
 
-            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
-            var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
+            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 5A4C3992-9597-433A-8D2D-5487C2BF42B2
+            var jobId = Guid.Parse("5A4C3992-9597-433A-8D2D-5487C2BF42B2"); //comment out for DB jobID
             
 
             //connect to DB
