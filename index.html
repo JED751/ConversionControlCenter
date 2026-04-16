@@ -237,12 +237,11 @@
             font-size: 12px;
         }
 
-        /*not in use anymore currently*/
         .sectionHeader {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
+            justify-content: left;
+            gap: 7px;
         }
 
         #refreshBtn {
@@ -376,6 +375,28 @@
             #tenRecentBody a:hover {
                 text-decoration: underline;
             }
+
+
+        #resetValidationFiltersBtn {
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px solid rgba(255,255,255,.18);
+            background: var(--navActive);
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: filter .15s ease, transform .05s ease;
+            margin-bottom: 8px;
+        }
+
+            #resetValidationFiltersBtn:hover {
+                filter: brightness(1.05);
+            }
+
+            #resetValidationFiltersBtn:active {
+                transform: translateY(1px);
+            }
     </style>
 </head>
 
@@ -501,7 +522,12 @@
 
         <br /><br />
 
-        <h2>Validation Log (Temporary Data)</h2>
+        <div class="sectionHeader">
+            <h2>Validation Log</h2>
+            <!--<h2>Validation Log (Temporary Data)</h2>-->
+
+            <button id="resetValidationFiltersBtn" type="button">Reset Filters</button>
+        </div>
 
         <!--Validation Log Table-->
         <table>
@@ -1465,6 +1491,27 @@
                 row.appendChild(th);
             }
         }
+
+        function resetValidationFilters() {
+
+            validationFilters = {}; //clear saved filter values
+
+            var filterRow = document.getElementById("validationFilterRow");
+            var inputs = filterRow.querySelectorAll("input");
+
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].value = ""; //clear textboxes on screen
+            }
+
+            renderValidationTable(); //show all rows again
+        }
+
+        document.getElementById("resetValidationFiltersBtn").onclick = function () {
+            resetValidationFilters();
+        };
+
+
+
 
         //System Exception Log Table
         function loadSystemExceptionLog() {
