@@ -1492,6 +1492,7 @@
             }
         }
 
+        //function to reset the filters for the Validation Log table
         function resetValidationFilters() {
 
             validationFilters = {}; //clear saved filter values
@@ -1506,12 +1507,10 @@
             renderValidationTable(); //show all rows again
         }
 
+        //function for when the Reset Filters button for the Validation Log table is clicked
         document.getElementById("resetValidationFiltersBtn").onclick = function () {
             resetValidationFilters();
         };
-
-
-
 
         //System Exception Log Table
         function loadSystemExceptionLog() {
