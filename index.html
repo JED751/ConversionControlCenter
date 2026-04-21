@@ -1329,70 +1329,6 @@
             });
         }
 
-        ////function to retrieve and load the data within the Validation Log Table
-        //function loadValidationLog() {
-
-        //    //checks for SQL requests
-        //    if (validationLoading) return;
-        //    validationLoading = true;
-
-        //    //GET function to call backend endpoint to get the Validation Log Table rows
-        //    httpRequest("GET", "/api/job/validation", null, function (textSql) {
-        //        var data = JSON.parse(textSql); //parsing returned JSON
-
-
-
-
-
-
-
-
-
-
-
-        //        //function td(v) { //creating table data
-        //        //    var cell = document.createElement("td");
-        //        //    cell.appendChild(document.createTextNode(v == null ? "" : v));
-        //        //    return cell;
-        //        //}
-
-
-
-
-
-
-        //        validationRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
-
-
-        //        renderValidationTable(); //displaying the data on the frontend
-
-
-        //        ////rendering all rows
-        //        //for (var i = 0; i < (data.logs || []).length; i++) {
-        //        //    var row = data.logs[i];
-        //        //    var tr = document.createElement("tr");
-
-        //        //    tr.appendChild(td(row.validationLogId));
-        //        //    tr.appendChild(td(row.documentName));
-        //        //    tr.appendChild(td(row.documentBusinessKey));
-        //        //    tr.appendChild(td(row.propertyListName));
-        //        //    tr.appendChild(td(row.propertyName));
-        //        //    tr.appendChild(td(row.propertyValue));
-        //        //    tr.appendChild(td(row.message));
-        //        //    tr.appendChild(td(row.errorCode));
-        //        //    tr.appendChild(td(row.errorSeverity));
-        //        //    tr.appendChild(td(row.logDate));
-
-        //        //    tbody.appendChild(tr);
-        //        //}
-
-        //        validationLoading = false; //end of SQL retrieval
-        //    }, function (code, resp) {
-        //        validationLoading = false; //end of SQL retrieval
-        //        setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
-        //    });
-        //}
-
         //function to retrieve and load the data within the Validation Log Table
         function loadValidationLog(jobId) {
 
@@ -1630,7 +1566,6 @@
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
-                        //loadValidationLogById(currentJobId);
                         loadValidationLog(currentJobId);
                         loadSystemExceptionLogById(currentJobId);
                     };
@@ -1744,52 +1679,6 @@
                 setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
             });
         }
-
-        ////Validation Log Table (historical version)
-        //function loadValidationLogById(jobId) {
-
-        //    //checks for SQL requests
-        //    if (validationLoading) return;
-        //    validationLoading = true;
-
-        //    //GET function to call backend endpoint to get the Validation Log Table rows rows for a specific job ID
-        //    httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/validation", null, function (textSql) {
-        //        var data = JSON.parse(textSql); //parsing returned JSON
-        //        //clearing existing rows
-        //        var tbody = document.getElementById("validationLogBody");
-        //        tbody.innerHTML = "";
-
-        //        function td(v) { //creating table data
-        //            var cell = document.createElement("td");
-        //            cell.appendChild(document.createTextNode(v == null ? "" : v));
-        //            return cell;
-        //        }
-
-        //        //rendering all rows
-        //        for (var i = 0; i < (data.logs || []).length; i++) {
-        //            var row = data.logs[i];
-        //            var tr = document.createElement("tr");
-
-        //            tr.appendChild(td(row.validationLogId));
-        //            tr.appendChild(td(row.documentName));
-        //            tr.appendChild(td(row.documentBusinessKey));
-        //            tr.appendChild(td(row.propertyListName));
-        //            tr.appendChild(td(row.propertyName));
-        //            tr.appendChild(td(row.propertyValue));
-        //            tr.appendChild(td(row.message));
-        //            tr.appendChild(td(row.errorCode));
-        //            tr.appendChild(td(row.errorSeverity));
-        //            tr.appendChild(td(row.logDate));
-
-        //            tbody.appendChild(tr);
-        //        }
-
-        //        validationLoading = false; //end of SQL retrieval
-        //    }, function (code, resp) {
-        //        validationLoading = false; //end of SQL retrieval
-        //        setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
-        //    });
-        //}
 
         //System Exception Log Table (historical version)
         function loadSystemExceptionLogById(jobId) {
