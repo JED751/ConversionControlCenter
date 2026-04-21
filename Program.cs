@@ -867,19 +867,25 @@ public class Program
             return Results.Ok(new { jobId = resolvedJobId, count = rows.Count, logs = rows });
         });
 
-        //GET endpoint for System Exception Log Table
-        app.MapGet("/api/job/system-exception", () =>
+        //GET endpoint for System Exception Log Table, optional parameter job id
+        app.MapGet("/api/job/system-exception", (Guid? jobId) =>
         {
-            //use job ID of latest job
-            Guid jobId;
-            lock (_runLock)
+            Guid resolvedJobId;
+
+            if (jobId.HasValue) //if a job id was specified this is a historical view
             {
-                jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+                resolvedJobId = jobId.Value; //historical view
             }
+            else //it is the most recent job id
+            {
+                //TEMPORARY hardcoded sample job ID for testing
+                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786");
 
-            ////TEMPORARY JOB ID FOR [Log].[SystemExceptionLog]: 74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E
-            //var jobId = Guid.Parse("74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E"); //comment out for DB jobID
-
+                //lock (_runLock) //use job ID of latest job
+                //{
+                //    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+                //}
+            }
 
             //connect to DB
             using var conn = new SqlConnection(connStr);
@@ -902,7 +908,7 @@ public class Program
                                              ORDER BY [SystemExceptionLogId];
                                             ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = resolvedJobId }); //add jobId for SQL filter
 
             using var r = cmd.ExecuteReader(); //read the row returned
 
@@ -925,7 +931,7 @@ public class Program
                 ));
             }
 
-            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+            return Results.Ok(new { jobId = resolvedJobId, count = rows.Count, logs = rows });
         });
 
 
@@ -1071,56 +1077,6 @@ public class Program
             }
 
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
-        });
-
-        //GET endpoint for System Exception Log Table for a specific clicked job ID from Job History Tab
-        app.MapGet("/api/job/{jobId}/system-exception", (Guid jobId) =>
-        {
-            //connect to DB
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            //SQL query for the System Exception Log table (historical version)
-            using var cmd = new SqlCommand(@"SELECT [SystemExceptionLogId]
-                                             ,[DocumentName]
-                                             ,[DocumentBusinessKey]
-                                             ,[PropertyListName]
-                                             ,[PropertyName]
-                                             ,[PropertyValue]
-                                             ,[Message]
-                                             ,[Source]
-                                             ,[Type]
-                                             ,[StackTrace]
-                                             ,[LogDate]
-                                             FROM [Log].[SystemExceptionLog]
-                                             WHERE [ConversionJobId] = @JobId
-                                             ORDER BY [SystemExceptionLogId];
-                                            ", conn);
-
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
-
-            using var r = cmd.ExecuteReader(); //read the row returned
-
-            var rows = new List<SystemExceptionLogRow>(); //put each row into a list
-            while (r.Read()) //go through all rows
-            {
-                //return JSON
-                rows.Add(new SystemExceptionLogRow(
-                    SystemExceptionLogId: r.GetInt64(0),
-                    DocumentName: r.GetString(1),
-                    DocumentBusinessKey: r.GetString(2),
-                    PropertyListName: r.GetString(3),
-                    PropertyName: r.GetString(4),
-                    PropertyValue: r.GetString(5),
-                    Message: r.GetString(6),
-                    Source: r.GetString(7),
-                    Type: r.GetString(8),
-                    StackTrace: r.IsDBNull(9) ? null : r.GetString(9),
-                    LogDate: r.GetDateTime(10)
-                ));
-            }
-
-            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
         });
 
 

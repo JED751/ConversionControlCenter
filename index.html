@@ -377,8 +377,8 @@
                 text-decoration: underline;
             }
 
-
-        #resetValidationFiltersBtn {
+        #resetValidationFiltersBtn,
+        #resetSystemExceptionFiltersBtn {
             padding: 7px 12px;
             border-radius: 7px;
             border: 1px solid rgba(255, 255, 255, .18);
@@ -391,11 +391,13 @@
             margin-bottom: 8px;
         }
 
-            #resetValidationFiltersBtn:hover {
+            #resetValidationFiltersBtn:hover,
+            #resetSystemExceptionFiltersBtn:hover {
                 filter: brightness(1.05);
             }
 
-            #resetValidationFiltersBtn:active {
+            #resetValidationFiltersBtn:active,
+            #resetSystemExceptionFiltersBtn:active {
                 transform: translateY(1px);
             }
     </style>
@@ -524,8 +526,8 @@
         <br /><br />
 
         <div class="sectionHeader">
+            <!--<h2>Validation Log</h2>-->
             <h2>Validation Log (TEMP DATA)</h2>
-            <!--<h2>Validation Log (Temporary Data)</h2>-->
 
             <button id="resetValidationFiltersBtn" type="button">Reset Filters</button>
         </div>
@@ -553,7 +555,12 @@
 
         <br /><br />
 
-        <h2>System Exception Log</h2>
+        <div class="sectionHeader">
+            <!--<h2>System Exception Log</h2>-->
+            <h2>System Exception Log (TEMP DATA)</h2>
+
+            <button id="resetSystemExceptionFiltersBtn" type="button">Reset Filters</button>
+        </div>
 
         <!--System Exception Log Table-->
         <table>
@@ -571,6 +578,8 @@
                     <th>Stack Trace</th>
                     <th>Log Date</th>
                 </tr>
+                <!--Filterting row-->
+                <tr id="systemExceptionFilterRow"></tr>
             </thead>
             <tbody id="systemExceptionLogBody"></tbody>
         </table>
@@ -1336,6 +1345,8 @@
             if (validationLoading) return;
             validationLoading = true;
 
+            resetValidationFilters(); //resetting filters upon a new table load
+
             //building URL for backend
             var url = "/api/job/validation";
             if (jobId) { //if job id is specified then it is historical
@@ -1476,52 +1487,138 @@
             resetValidationFilters();
         };
 
-        //System Exception Log Table
-        function loadSystemExceptionLog() {
+        //function to retrieve and load the data within the System Exception Log Table
+        function loadSystemExceptionLog(jobId) {
 
             //checks for SQL requests
             if (systemExceptionLoading) return;
             systemExceptionLoading = true;
 
+            resetSystemExceptionFilters(); //resetting filters upon a new table load
+
+            //building URL for backend
+            var url = "/api/job/system-exception";
+            if (jobId) { //if job id is specified then it is historical
+                url += "?jobId=" + encodeURIComponent(jobId); //add to URL
+            }
+
             //GET function to call backend endpoint to get the System Exception Log Table rows
-            httpRequest("GET", "/api/job/system-exception", null, function (textSql) {
+            httpRequest("GET", url, null, function (textSql) {
                 var data = JSON.parse(textSql); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("systemExceptionLogBody");
-                tbody.innerHTML = "";
 
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
-
-                //rendering all rows
-                for (var i = 0; i < (data.logs || []).length; i++) {
-                    var row = data.logs[i];
-                    var tr = document.createElement("tr");
-
-                    tr.appendChild(td(row.systemExceptionLogId));
-                    tr.appendChild(td(row.documentName));
-                    tr.appendChild(td(row.documentBusinessKey));
-                    tr.appendChild(td(row.propertyListName));
-                    tr.appendChild(td(row.propertyName));
-                    tr.appendChild(td(row.propertyValue));
-                    tr.appendChild(td(row.message));
-                    tr.appendChild(td(row.source));
-                    tr.appendChild(td(row.type));
-                    tr.appendChild(td(row.stackTrace));
-                    tr.appendChild(td(row.logDate));
-
-                    tbody.appendChild(tr);
-                }
+                systemExceptionRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
+                renderSystemExceptionTable(); //displaying the data on the frontend
 
                 systemExceptionLoading = false; //end of SQL retrieval
             }, function (code, resp) {
                 systemExceptionLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading system exception log (" + code + "): " + resp, true);
+                setStatus("ERROR loading system exception log (" + code + "): " + resp, true); //error check
             });
         }
+
+        //function to display the data within the System Exception Log Table
+        function renderSystemExceptionTable() {
+
+            //clearing existing rows
+            var tbody = document.getElementById("systemExceptionLogBody");
+            tbody.innerHTML = "";
+
+            for (var i = 0; i < systemExceptionRows.length; i++) { //for all rows in System Exception Log
+
+                var row = systemExceptionRows[i]; //current row
+
+                if (!rowMatchesFilters(row, systemExceptionFilters)) continue; //if the current row does not match the filters, continue to the next row
+
+                var tr = document.createElement("tr");
+
+                function td(v) { //creating table data
+                    var cell = document.createElement("td");
+                    cell.textContent = v == null ? "" : v; //null values display as empty cells
+                    return cell;
+                }
+
+                tr.appendChild(td(row.systemExceptionLogId));
+                tr.appendChild(td(row.documentName));
+                tr.appendChild(td(row.documentBusinessKey));
+                tr.appendChild(td(row.propertyListName));
+                tr.appendChild(td(row.propertyName));
+                tr.appendChild(td(row.propertyValue));
+                tr.appendChild(td(row.message));
+                tr.appendChild(td(row.source));
+                tr.appendChild(td(row.type));
+                tr.appendChild(td(row.stackTrace));
+                tr.appendChild(td(row.logDate));
+
+                tbody.appendChild(tr); //add the current row to the page
+            }
+        }
+
+        //function that builds the filter input boxes in the filter row for the System Exception Log table
+        function buildSystemExceptionFilters() {
+
+            //get the filters row in the System Exception Log table
+            var row = document.getElementById("systemExceptionFilterRow");
+            row.innerHTML = "";
+
+            //filters are only present from document name to stack trace
+            var keys = [
+                null,
+                "documentName",
+                "documentBusinessKey",
+                "propertyListName",
+                "propertyName",
+                "propertyValue",
+                "message",
+                "source",
+                "type",
+                "stackTrace",
+                null
+            ];
+
+            for (var i = 0; i < keys.length; i++) { //loop through all filters
+
+                var th = document.createElement("th");
+
+                if (keys[i]) { //if a filter exists for this column
+
+                    var input = document.createElement("input"); //create a textbox for user input
+                    input.style.width = "95%";
+
+                    //re render the table as the user inputs into the textboxes to progressively apply the filter
+                    (function (key) {
+                        input.oninput = function () {
+                            systemExceptionFilters[key] = this.value;
+                            renderSystemExceptionTable();
+                        };
+                    })(keys[i]);
+
+                    th.appendChild(input); //add the textbox to the current filter cell
+                }
+
+                row.appendChild(th);
+            }
+        }
+
+        //function to reset the filters for the System Exception Log table
+        function resetSystemExceptionFilters() {
+
+            systemExceptionFilters = {}; //clear saved filter values
+
+            var filterRow = document.getElementById("systemExceptionFilterRow");
+            var inputs = filterRow.querySelectorAll("input");
+
+            for (var i = 0; i < inputs.length; i++) {
+                inputs[i].value = ""; //clear textboxes on screen
+            }
+
+            renderSystemExceptionTable(); //show all rows again
+        }
+
+        //function for when the Reset Filters button for the System Exception Log table is clicked
+        document.getElementById("resetSystemExceptionFiltersBtn").onclick = function () {
+            resetSystemExceptionFilters();
+        };
+
 
         //============================================================================
         //JOB HISTORY (LAST 10) TAB:
@@ -1567,7 +1664,8 @@
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
                         loadValidationLog(currentJobId);
-                        loadSystemExceptionLogById(currentJobId);
+                        //loadSystemExceptionLogById(currentJobId);
+                        loadSystemExceptionLog(currentJobId);
                     };
                     tdJobId.appendChild(link);
                     tr.appendChild(tdJobId);
@@ -1680,53 +1778,6 @@
             });
         }
 
-        //System Exception Log Table (historical version)
-        function loadSystemExceptionLogById(jobId) {
-
-            //checks for SQL requests
-            if (systemExceptionLoading) return;
-            systemExceptionLoading = true;
-
-            //GET function to call backend endpoint to get the System Exception Log Table rows for a specific job ID
-            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/system-exception", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("systemExceptionLogBody");
-                tbody.innerHTML = "";
-
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
-
-                //rendering all rows
-                for (var i = 0; i < (data.logs || []).length; i++) {
-                    var row = data.logs[i];
-                    var tr = document.createElement("tr");
-
-                    tr.appendChild(td(row.systemExceptionLogId));
-                    tr.appendChild(td(row.documentName));
-                    tr.appendChild(td(row.documentBusinessKey));
-                    tr.appendChild(td(row.propertyListName));
-                    tr.appendChild(td(row.propertyName));
-                    tr.appendChild(td(row.propertyValue));
-                    tr.appendChild(td(row.message));
-                    tr.appendChild(td(row.source));
-                    tr.appendChild(td(row.type));
-                    tr.appendChild(td(row.stackTrace));
-                    tr.appendChild(td(row.logDate));
-
-                    tbody.appendChild(tr);
-                }
-
-                systemExceptionLoading = false; //end of SQL retrieval
-            }, function (code, resp) {
-                systemExceptionLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading system exception log (" + code + "): " + resp, true);
-            });
-        }
-
 
         //============================================================================
         //INITIAL PAGE LOAD:
@@ -1734,12 +1785,9 @@
         loadDbName(); //getting current DB to display on page title
         syncRunStateOnLoad(); //keep Run button status accurate upon an initial page load or refresh
 
-
-
-        buildValidationFilters(); //building the filters for the Validation Log table
-        //buildSystemExceptionFilters();
-
-
+        //building the filters for the Validation Log and System Exception Log tables
+        buildValidationFilters();
+        buildSystemExceptionFilters();
 
         var initialTab = getActiveTabFromUrl() || "tab-config"; //config tab is the default tab
         showTab(initialTab); //loading initial tab or previous tab upon browser refresh
