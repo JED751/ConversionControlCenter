@@ -802,20 +802,85 @@ public class Program
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
         });
 
-        //GET endpoint for Validation Log Table
-        app.MapGet("/api/job/validation", () =>
-        {
-            //use job ID of latest job
-            //Guid jobId;
-            //lock (_runLock)
-            //{
-            //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-            //}
+        ////GET endpoint for Validation Log Table
+        //app.MapGet("/api/job/validation", () =>
+        //{
+        //    //use job ID of latest job
+        //    //Guid jobId;
+        //    //lock (_runLock)
+        //    //{
+        //    //    jobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+        //    //}
 
-            //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 5A4C3992-9597-433A-8D2D-5487C2BF42B2
-            //TEMPORARY JOB ID FOR [Log].[ValidationLog] STRESS TESTING: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
-            var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
-            
+        //    //TEMPORARY JOB ID FOR [Log].[ValidationLog]: 5A4C3992-9597-433A-8D2D-5487C2BF42B2
+        //    //TEMPORARY JOB ID FOR [Log].[ValidationLog] STRESS TESTING: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+        //    var jobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //comment out for DB jobID
+
+
+        //    //connect to DB
+        //    using var conn = new SqlConnection(connStr);
+        //    conn.Open();
+
+        //    //SQL query for the Validation Log table
+        //    using var cmd = new SqlCommand(@"SELECT [ValidationLogId]
+        //                                     ,[DocumentName]
+        //                                     ,[DocumentBusinessKey]
+        //                                     ,[PropertyListName]
+        //                                     ,[PropertyName]
+        //                                     ,[PropertyValue]
+        //                                     ,[Message]
+        //                                     ,[ErrorCode]
+        //                                     ,[ErrorSeverity]
+        //                                     ,[LogDate]
+        //                                     FROM [Log].[ValidationLog]
+        //                                     WHERE [ConversionJobId] = @JobId
+        //                                     ORDER BY [ValidationLogId];
+        //                                    ", conn);
+
+        //    cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+
+        //    using var r = cmd.ExecuteReader(); //read the row returned
+
+        //    var rows = new List<ValidationLogRow>(); //put each row into a list
+        //    while (r.Read()) //go through all rows
+        //    {
+        //        //return JSON
+        //        rows.Add(new ValidationLogRow(
+        //            ValidationLogId: r.GetInt64(0),
+        //            DocumentName: r.GetString(1),
+        //            DocumentBusinessKey: r.GetString(2),
+        //            PropertyListName: r.GetString(3),
+        //            PropertyName: r.GetString(4),
+        //            PropertyValue: r.GetString(5),
+        //            Message: r.GetString(6),
+        //            ErrorCode: r.GetString(7),
+        //            ErrorSeverity: r.GetString(8),
+        //            LogDate: r.GetDateTime(9)
+        //        ));
+        //    }
+
+        //    return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        //});
+
+        //GET endpoint for Validation Log Table, optional parameter job id
+        app.MapGet("/api/job/validation", (Guid? jobId) =>
+        {
+            Guid resolvedJobId;
+
+            if (jobId.HasValue) //if a job id was specified this is a historical view
+            {
+                resolvedJobId = jobId.Value; //historical view
+            }
+            else //it is the most recent job id
+            {
+                //TEMPORARY hardcoded sample job ID for testing
+                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786");
+
+                //lock (_runLock) //use job ID of latest job
+                //{
+                //    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+                //}
+            }
 
             //connect to DB
             using var conn = new SqlConnection(connStr);
@@ -837,7 +902,7 @@ public class Program
                                              ORDER BY [ValidationLogId];
                                             ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = resolvedJobId }); //add jobId for SQL filter
 
             using var r = cmd.ExecuteReader(); //read the row returned
 
@@ -859,7 +924,7 @@ public class Program
                 ));
             }
 
-            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+            return Results.Ok(new { jobId = resolvedJobId, count = rows.Count, logs = rows });
         });
 
         //GET endpoint for System Exception Log Table
@@ -1068,53 +1133,53 @@ public class Program
             return Results.Ok(new { jobId, count = rows.Count, steps = rows });
         });
 
-        //GET endpoint for Validation Log Table for a specific clicked job ID from Job History Tab
-        app.MapGet("/api/job/{jobId}/validation", (Guid jobId) =>
-        {
-            //connect to DB
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
+        ////GET endpoint for Validation Log Table for a specific clicked job ID from Job History Tab
+        //app.MapGet("/api/job/{jobId}/validation", (Guid jobId) =>
+        //{
+        //    //connect to DB
+        //    using var conn = new SqlConnection(connStr);
+        //    conn.Open();
 
-            //SQL query for the Validation Log table (historical version)
-            using var cmd = new SqlCommand(@"SELECT [ValidationLogId]
-                                             ,[DocumentName]
-                                             ,[DocumentBusinessKey]
-                                             ,[PropertyListName]
-                                             ,[PropertyName]
-                                             ,[PropertyValue]
-                                             ,[Message]
-                                             ,[ErrorCode]
-                                             ,[ErrorSeverity]
-                                             ,[LogDate]
-                                             FROM [Log].[ValidationLog]
-                                             WHERE [ConversionJobId] = @JobId
-                                             ORDER BY [ValidationLogId];
-                                            ", conn);
+        //    //SQL query for the Validation Log table (historical version)
+        //    using var cmd = new SqlCommand(@"SELECT [ValidationLogId]
+        //                                     ,[DocumentName]
+        //                                     ,[DocumentBusinessKey]
+        //                                     ,[PropertyListName]
+        //                                     ,[PropertyName]
+        //                                     ,[PropertyValue]
+        //                                     ,[Message]
+        //                                     ,[ErrorCode]
+        //                                     ,[ErrorSeverity]
+        //                                     ,[LogDate]
+        //                                     FROM [Log].[ValidationLog]
+        //                                     WHERE [ConversionJobId] = @JobId
+        //                                     ORDER BY [ValidationLogId];
+        //                                    ", conn);
 
-            cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
+        //    cmd.Parameters.Add(new SqlParameter("@JobId", SqlDbType.UniqueIdentifier) { Value = jobId }); //add jobId for SQL filter
 
-            using var r = cmd.ExecuteReader(); //read the row returned
+        //    using var r = cmd.ExecuteReader(); //read the row returned
 
-            var rows = new List<ValidationLogRow>(); //put each row into a list
-            while (r.Read()) //go through all rows
-            {
-                //return JSON
-                rows.Add(new ValidationLogRow(
-                    ValidationLogId: r.GetInt64(0),
-                    DocumentName: r.GetString(1),
-                    DocumentBusinessKey: r.GetString(2),
-                    PropertyListName: r.GetString(3),
-                    PropertyName: r.GetString(4),
-                    PropertyValue: r.GetString(5),
-                    Message: r.GetString(6),
-                    ErrorCode: r.GetString(7),
-                    ErrorSeverity: r.GetString(8),
-                    LogDate: r.GetDateTime(9)
-                ));
-            }
+        //    var rows = new List<ValidationLogRow>(); //put each row into a list
+        //    while (r.Read()) //go through all rows
+        //    {
+        //        //return JSON
+        //        rows.Add(new ValidationLogRow(
+        //            ValidationLogId: r.GetInt64(0),
+        //            DocumentName: r.GetString(1),
+        //            DocumentBusinessKey: r.GetString(2),
+        //            PropertyListName: r.GetString(3),
+        //            PropertyName: r.GetString(4),
+        //            PropertyValue: r.GetString(5),
+        //            Message: r.GetString(6),
+        //            ErrorCode: r.GetString(7),
+        //            ErrorSeverity: r.GetString(8),
+        //            LogDate: r.GetDateTime(9)
+        //        ));
+        //    }
 
-            return Results.Ok(new { jobId, count = rows.Count, logs = rows });
-        });
+        //    return Results.Ok(new { jobId, count = rows.Count, logs = rows });
+        //});
 
         //GET endpoint for System Exception Log Table for a specific clicked job ID from Job History Tab
         app.MapGet("/api/job/{jobId}/system-exception", (Guid jobId) =>
