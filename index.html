@@ -1,8 +1,9 @@
 <!--START Conversion Control Center FRONTEND-->
 <!doctype html>
-<html>
+<html lang="en">
+
 <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8" name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Conversion Control Center</title>
 
     <!--CSS styling-->
@@ -17,7 +18,7 @@
             --nav: #173a5b;
             --navActive: #2b6cb0;
             --navHover: #1f4f7a;
-            --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
+            --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .08);
         }
 
         * {
@@ -29,7 +30,7 @@
             padding: 0;
             background: var(--bg);
             color: var(--text);
-            font-family: "Mulish","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+            font-family: "Mulish", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
             font-size: 13px;
         }
 
@@ -49,7 +50,7 @@
             margin: 0 !important;
             padding: 8px 12px;
             background: var(--nav);
-            border-bottom: 1px solid rgba(255,255,255,.08);
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
             display: flex;
             gap: 8px;
         }
@@ -57,7 +58,7 @@
         .tabBtn {
             border: none;
             background: transparent;
-            color: rgba(255,255,255,.85);
+            color: rgba(255, 255, 255, .85);
             padding: 7px 10px;
             border-radius: 6px;
             cursor: pointer;
@@ -67,7 +68,7 @@
         }
 
             .tabBtn:hover {
-                background: rgba(255,255,255,.10);
+                background: rgba(255, 255, 255, .10);
                 color: #fff;
             }
 
@@ -78,7 +79,7 @@
             .tabBtn.active {
                 background: var(--navActive);
                 color: #fff;
-                box-shadow: 0 1px 0 rgba(0,0,0,.12) inset;
+                box-shadow: 0 1px 0 rgba(0, 0, 0, .12) inset;
             }
 
         .tabPanel {
@@ -127,15 +128,15 @@
 
             .status.error {
                 color: #b00020;
-                border-color: rgba(176,0,32,.25);
-                background: rgba(176,0,32,.05);
+                border-color: rgba(176, 0, 32, .25);
+                background: rgba(176, 0, 32, .05);
             }
 
 
         #runBtn {
             padding: 7px 12px;
             border-radius: 7px;
-            border: 1px solid rgba(255,255,255,.18);
+            border: 1px solid rgba(255, 255, 255, .18);
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
@@ -247,7 +248,7 @@
         #refreshBtn {
             padding: 7px 12px;
             border-radius: 7px;
-            border: 1px solid rgba(255,255,255,.18);
+            border: 1px solid rgba(255, 255, 255, .18);
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
@@ -276,8 +277,8 @@
             #refreshBtn .spinner {
                 width: 12px;
                 height: 12px;
-                border: 2px solid rgba(255,255,255,0.35);
-                border-top-color: rgba(255,255,255,0.95);
+                border: 2px solid rgba(255, 255, 255, 0.35);
+                border-top-color: rgba(255, 255, 255, 0.95);
                 border-radius: 50%;
                 display: none;
                 animation: spin 0.8s linear infinite;
@@ -321,7 +322,7 @@
         #resetJobBtn {
             padding: 7px 12px;
             border-radius: 7px;
-            border: 1px solid rgba(255,255,255,.18);
+            border: 1px solid rgba(255, 255, 255, .18);
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
@@ -380,7 +381,7 @@
         #resetValidationFiltersBtn {
             padding: 7px 12px;
             border-radius: 7px;
-            border: 1px solid rgba(255,255,255,.18);
+            border: 1px solid rgba(255, 255, 255, .18);
             background: var(--navActive);
             color: #fff;
             font-weight: 700;
@@ -523,7 +524,7 @@
         <br /><br />
 
         <div class="sectionHeader">
-            <h2>Validation Log</h2>
+            <h2>Validation Log (TEMP DATA)</h2>
             <!--<h2>Validation Log (Temporary Data)</h2>-->
 
             <button id="resetValidationFiltersBtn" type="button">Reset Filters</button>
@@ -1328,62 +1329,89 @@
             });
         }
 
+        ////function to retrieve and load the data within the Validation Log Table
+        //function loadValidationLog() {
+
+        //    //checks for SQL requests
+        //    if (validationLoading) return;
+        //    validationLoading = true;
+
+        //    //GET function to call backend endpoint to get the Validation Log Table rows
+        //    httpRequest("GET", "/api/job/validation", null, function (textSql) {
+        //        var data = JSON.parse(textSql); //parsing returned JSON
+
+
+
+
+
+
+
+
+
+
+
+        //        //function td(v) { //creating table data
+        //        //    var cell = document.createElement("td");
+        //        //    cell.appendChild(document.createTextNode(v == null ? "" : v));
+        //        //    return cell;
+        //        //}
+
+
+
+
+
+
+        //        validationRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
+
+
+        //        renderValidationTable(); //displaying the data on the frontend
+
+
+        //        ////rendering all rows
+        //        //for (var i = 0; i < (data.logs || []).length; i++) {
+        //        //    var row = data.logs[i];
+        //        //    var tr = document.createElement("tr");
+
+        //        //    tr.appendChild(td(row.validationLogId));
+        //        //    tr.appendChild(td(row.documentName));
+        //        //    tr.appendChild(td(row.documentBusinessKey));
+        //        //    tr.appendChild(td(row.propertyListName));
+        //        //    tr.appendChild(td(row.propertyName));
+        //        //    tr.appendChild(td(row.propertyValue));
+        //        //    tr.appendChild(td(row.message));
+        //        //    tr.appendChild(td(row.errorCode));
+        //        //    tr.appendChild(td(row.errorSeverity));
+        //        //    tr.appendChild(td(row.logDate));
+
+        //        //    tbody.appendChild(tr);
+        //        //}
+
+        //        validationLoading = false; //end of SQL retrieval
+        //    }, function (code, resp) {
+        //        validationLoading = false; //end of SQL retrieval
+        //        setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
+        //    });
+        //}
+
         //function to retrieve and load the data within the Validation Log Table
-        function loadValidationLog() {
+        function loadValidationLog(jobId) {
 
             //checks for SQL requests
             if (validationLoading) return;
             validationLoading = true;
 
+            //building URL for backend
+            var url = "/api/job/validation";
+            if (jobId) { //if job id is specified then it is historical
+                url += "?jobId=" + encodeURIComponent(jobId); //add to URL
+            }
+
             //GET function to call backend endpoint to get the Validation Log Table rows
-            httpRequest("GET", "/api/job/validation", null, function (textSql) {
+            httpRequest("GET", url, null, function (textSql) {
                 var data = JSON.parse(textSql); //parsing returned JSON
 
-
-
-
-
-
-
-
-
-
-
-                //function td(v) { //creating table data
-                //    var cell = document.createElement("td");
-                //    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                //    return cell;
-                //}
-
-
-
-
-
-
                 validationRows = data.logs || []; //storing the data returned from the backend into a frontend list for filtering purposes
-
-
                 renderValidationTable(); //displaying the data on the frontend
-
-
-                ////rendering all rows
-                //for (var i = 0; i < (data.logs || []).length; i++) {
-                //    var row = data.logs[i];
-                //    var tr = document.createElement("tr");
-
-                //    tr.appendChild(td(row.validationLogId));
-                //    tr.appendChild(td(row.documentName));
-                //    tr.appendChild(td(row.documentBusinessKey));
-                //    tr.appendChild(td(row.propertyListName));
-                //    tr.appendChild(td(row.propertyName));
-                //    tr.appendChild(td(row.propertyValue));
-                //    tr.appendChild(td(row.message));
-                //    tr.appendChild(td(row.errorCode));
-                //    tr.appendChild(td(row.errorSeverity));
-                //    tr.appendChild(td(row.logDate));
-
-                //    tbody.appendChild(tr);
-                //}
 
                 validationLoading = false; //end of SQL retrieval
             }, function (code, resp) {
@@ -1602,7 +1630,8 @@
                         //load information for job ID that was clicked on
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
-                        loadValidationLogById(currentJobId);
+                        //loadValidationLogById(currentJobId);
+                        loadValidationLog(currentJobId);
                         loadSystemExceptionLogById(currentJobId);
                     };
                     tdJobId.appendChild(link);
@@ -1716,51 +1745,51 @@
             });
         }
 
-        //Validation Log Table (historical version)
-        function loadValidationLogById(jobId) {
+        ////Validation Log Table (historical version)
+        //function loadValidationLogById(jobId) {
 
-            //checks for SQL requests
-            if (validationLoading) return;
-            validationLoading = true;
+        //    //checks for SQL requests
+        //    if (validationLoading) return;
+        //    validationLoading = true;
 
-            //GET function to call backend endpoint to get the Validation Log Table rows rows for a specific job ID
-            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/validation", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("validationLogBody");
-                tbody.innerHTML = "";
+        //    //GET function to call backend endpoint to get the Validation Log Table rows rows for a specific job ID
+        //    httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/validation", null, function (textSql) {
+        //        var data = JSON.parse(textSql); //parsing returned JSON
+        //        //clearing existing rows
+        //        var tbody = document.getElementById("validationLogBody");
+        //        tbody.innerHTML = "";
 
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
+        //        function td(v) { //creating table data
+        //            var cell = document.createElement("td");
+        //            cell.appendChild(document.createTextNode(v == null ? "" : v));
+        //            return cell;
+        //        }
 
-                //rendering all rows
-                for (var i = 0; i < (data.logs || []).length; i++) {
-                    var row = data.logs[i];
-                    var tr = document.createElement("tr");
+        //        //rendering all rows
+        //        for (var i = 0; i < (data.logs || []).length; i++) {
+        //            var row = data.logs[i];
+        //            var tr = document.createElement("tr");
 
-                    tr.appendChild(td(row.validationLogId));
-                    tr.appendChild(td(row.documentName));
-                    tr.appendChild(td(row.documentBusinessKey));
-                    tr.appendChild(td(row.propertyListName));
-                    tr.appendChild(td(row.propertyName));
-                    tr.appendChild(td(row.propertyValue));
-                    tr.appendChild(td(row.message));
-                    tr.appendChild(td(row.errorCode));
-                    tr.appendChild(td(row.errorSeverity));
-                    tr.appendChild(td(row.logDate));
+        //            tr.appendChild(td(row.validationLogId));
+        //            tr.appendChild(td(row.documentName));
+        //            tr.appendChild(td(row.documentBusinessKey));
+        //            tr.appendChild(td(row.propertyListName));
+        //            tr.appendChild(td(row.propertyName));
+        //            tr.appendChild(td(row.propertyValue));
+        //            tr.appendChild(td(row.message));
+        //            tr.appendChild(td(row.errorCode));
+        //            tr.appendChild(td(row.errorSeverity));
+        //            tr.appendChild(td(row.logDate));
 
-                    tbody.appendChild(tr);
-                }
+        //            tbody.appendChild(tr);
+        //        }
 
-                validationLoading = false; //end of SQL retrieval
-            }, function (code, resp) {
-                validationLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
-            });
-        }
+        //        validationLoading = false; //end of SQL retrieval
+        //    }, function (code, resp) {
+        //        validationLoading = false; //end of SQL retrieval
+        //        setStatus("ERROR loading validation log (" + code + "): " + resp, true); //error check
+        //    });
+        //}
 
         //System Exception Log Table (historical version)
         function loadSystemExceptionLogById(jobId) {
@@ -1827,5 +1856,6 @@
         showTab(initialTab); //loading initial tab or previous tab upon browser refresh
     </script>
 </body>
+
 </html>
 <!--END Conversion Control Center FRONTEND-->
