@@ -161,11 +161,11 @@
  * make sure follows same frontend disabled behavior as Run button does --> done
  * 
  * 9.
- * add [Action] column to Config table
- * rows with Action as "na" should be empty
- * add drop down to values within Config table that have PossibleActions values
- *  put drop down arrow inside of [Action] td
- *  options on drop down for each row are dependent on | separated values within [PossibleActions] column
+ * add [Action] column to Config table --> done
+ * rows with Action as "na" should be empty -- done
+ * add drop down to values within Config table that have PossibleActions values --> done
+ *  put drop down arrow inside of [Action] td --> done
+ *  options on drop down for each row are dependent on | separated values within [PossibleActions] column --> done
  * 
  * 10.
  *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked --> done
@@ -180,17 +180,17 @@
  *  SQL for that value: SELECT DB_NAME() --> done
  *
  * 12. 
- * add filter option to Validation Log and System Exception Log tables
- * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first
+ * add filter option to Validation Log and System Exception Log tables --> done
+ * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first --> done
  * filter criteria:
- *  want to be able to filter by second column to second to last column on both tables
- *  want to be able to filter by multiple columns at a time: ex. we filter by Document Name and it shows rows matching for that column, then we go to another filter and also filter by Property List Name
- *  to also show rows with matching Document Name AND Property List Name
- *  need to look into normal display for a multi column filter on a table on other sites
- *  make sure filtering is done by "like" so matches are found that are similar and not only exact
- *  additions to this user story:
- *      add a "clear filters" button that clears all current inputs in all textboxes to reset filtering
- *      combining most recent and historical versions of Validation Log endpoints/System exception log endpoints
+ *  want to be able to filter by second column to second to last column on both tables --> done
+ *  want to be able to filter by multiple columns at a time: ex. we filter by Document Name and it shows rows matching for that column, then we go to another filter and also filter by Property List Name --> done
+ *  to also show rows with matching Document Name AND Property List Name --> done
+ *  need to look into normal display for a multi column filter on a table on other sites --> done
+ *  make sure filtering is done by "like" so matches are found that are similar and not only exact --> done, indexOf == -1 used
+ *  additions to this user story: --> done
+ *      add a "clear filters" button that clears all current inputs in all textboxes to reset filtering --> done
+ *      combining most recent and historical versions of Validation Log endpoints/System exception log endpoints --> done
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
@@ -814,7 +814,9 @@ public class Program
             else //it is the most recent job id
             {
                 //TEMPORARY hardcoded sample job ID for testing
-                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786");
+                //temp normal code: 0029AD63-6B71-4BA0-B5BC-65028C4D9786
+                //temp code for stress testing: 2C71D1A8-176B-4109-90A1-D1DBE239E1D2
+                resolvedJobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2");
 
                 //lock (_runLock) //use job ID of latest job
                 //{
@@ -879,7 +881,9 @@ public class Program
             else //it is the most recent job id
             {
                 //TEMPORARY hardcoded sample job ID for testing
-                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786");
+                //temp normal code: 0029AD63-6B71-4BA0-B5BC-65028C4D9786
+                //temp code for stress testing: 6F256F11-3EDA-409A-A832-20FF67F97B65
+                resolvedJobId = Guid.Parse("6F256F11-3EDA-409A-A832-20FF67F97B65");
 
                 //lock (_runLock) //use job ID of latest job
                 //{
