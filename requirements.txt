@@ -1,4 +1,4 @@
-Requirements 2/17/26:
+Requirements 4/22/26:
 /*
  * remove attributes from "Root Document" to "Action" (unnecessary) --> done
  * add queueing for Enable/Disable all checkboxes --> done
@@ -74,21 +74,24 @@ Requirements 2/17/26:
  *      if refresh is too far right due to new tables, make left justified directly underneath "Conversion Job Summary" table title --> done
  *  center checkboxes in Enabled column in Config table tab 1
  *  make entire rows in Config table clickable instead of just checkboxes
+ *  tables still spill out when tab is only half of the monitor width
+ *      potential fix is to have horizontal scrolling only within white background cell that only shows up when overall tab width gets smaller than its normal width
  *  
  * 3.
  * error tables for tab 2:
- * refresh exacly like Tables 1 and 2 do on Tab 2
+ * refresh exacly like Tables 1 and 2 do on Tab 2 --> done
  * make frontend tables --> done
- * create backend endpoints to fetch SQL data
- * create frontend endpoint and connect with backend endpoint to display that data
+ * create backend endpoints to fetch SQL data --> done
+ * create frontend endpoint and connect with backend endpoint to display that data --> done
  *  3rd table: SELECT * FROM [ConversionPZD].[Log].[ValidationLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [ValidationLogId]
  *      exclude ConversionJobId attribute, make sure message attribute wraps to give more vertical length than horizontal length
  *  
  *  4th table: SELECT * FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = @ConversionJobId ORDER BY [SystemExceptionLogId]
  *      exclude ConversionJobId attribute, make sure message and stack trace attribute wraps to give more vertical length than horizontal length
  *      
- *  when testing for formatting, use these queries:
- *  SELECT TOP (1000) [ValidationLogId]
+ * when testing for formatting, use these queries:
+ *  
+  SELECT TOP (1000) [ValidationLogId]
       ,[DocumentName]
       ,[DocumentBusinessKey]
       ,[PropertyListName]
@@ -114,17 +117,30 @@ Requirements 2/17/26:
       ,[LogDate]
   FROM [ConversionPZD].[Log].[SystemExceptionLog] WHERE [ConversionJobId] = '74FFB0CF-A7F1-4D74-8CB6-56CFD2AB2D6E' ORDER BY [SystemExceptionLogId]
  *  
- * 
- * 4.
- * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
+ *  
+ * 4. change checkRunStatusUntilDone on frontend from recursive to prevent memory issues to another method so that jobs running all night will not cause an issue --> done
+ *      look into: potential While Loop or similar behavior to While Loop, need to ensure browser refresh does not interupt check for Run button status --> done
+ *      also make sure final refresh upon run completion still occurs even after browser refresh, both final refresh and Run button status update live in the same area --> done
+ *      notes: checkStatusUntilDone might not have normal functionality in terms of recursive calls, setTimeout unwinds the stack each time, need to investigate further --> done
+ *      need to fix browser refresh issues by introducing new functions or modifying old ones, still need to decide --> done
  * 
  * 5.
- * Tabs Functionality: make sure upon refresh we stay in the same tab
-     * on a browser refresh Run still needs to be "Running..." while only SQL updates even when switching between tabs and process is still running
-     *    add a "load check" to check for "Running" to only update the SQL while the process is running and not interupt the Run button's current "Running..." status
+ * make it so when clicking Run then second tab is switched to automatically, instant is fine --> done
  * 
- * 6. 
- * "Reset Job" Button, same behavior as Run button added directly under "Refresh" in Tab 2
+ * 6.
+ * make it so console window for actual conversion exe shows up and not just the console window for the actual site --> done
+ * current issue is the changing of the flags in ProcessStartInfo to have the desired console window popup is making it so the Run returns before the actual Run is complete --> done
+ * need to investigate about these flags further to ensure they have the correct values and we get the desired console window to pop up --> done
+ *  fix implemented, output is no longer redirected to useless variables, and instead shows on the console
+ * 
+ * 7.
+ * Tabs Functionality: make sure upon refresh we stay in the same tab --> done
+ *  idea: use localStorage key value pair to store current tab information index, ex. 1, 2, 3 corresponding to Config, ConvJobSum, JobHist
+ *  decided to only use URL hashes, localStorage is unnecessary and is currently only being used for Run status updates
+ * 
+ * 8. 
+ * "Reset Job" Button, same behavior as Run button added directly next to row in summary table in tab 2 --> done
+ *  only shows up if status is Running and has same behavior as Run button --> done
  *  dont need these first two lines:
  *  DECLARE @ConversionJobId UNIQUEIDENTIFIER		
     SELECT @ConversionJobId = [ConversionJobId] FROM [ConversionPZD].[Log].[ConversionJob] WHERE [StartDateTime] = (SELECT MAX([StartDateTime]) FROM [ConversionPZD].[Log].[ConversionJob])
@@ -142,348 +158,455 @@ Requirements 2/17/26:
     WHERE	[ConversionJobId] = @ConversionJobId
 		    AND [Status] = 'Running'
  * 
- * 7.
- *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked
+ * display button in line with row 1st and only row within CJSum and only display CSS wise to user if Status in that row is "Running" --> done
+ * make sure follows same frontend disabled behavior as Run button does --> done
  * 
- * 8.
- * add current DB name after C3 Dashboard - "" within header row 
- *  SQL for that value: SELECT DB_NAME()
+ * 9.
+ * add [Action] column to Config table --> done
+ * rows with Action as "na" should be empty -- done
+ * add drop down to values within Config table that have PossibleActions values --> done
+ *  put drop down arrow inside of [Action] td --> done
+ *  options on drop down for each row are dependent on | separated values within [PossibleActions] column --> done
+ * 
+ * 10.
+ *  make job ID's hyperlink to lead to page for that individual job (Tab 2), make sure to refresh SQL for tab 2 whenever a hyperlink is clicked --> done
+ *  within Job History Tab:
+ *      make each job code into a hyperlink and once clicked leads to Tab 2 for that specific job code --> done
+ *      might be better to set up new endpoints that use similar logic to the current endpoints for tab 2 but with a job code specified in the endpoint URL --> done
+ *      this is to avoid changing the way tab 2 initially displays its information since we have logic that gets the most recent job code by default that we don't want to mess up --> done
+ *      add indicator that user is currently within a historcal view when a hyperlink is clicked on and Tab 2 opens --> done
+ * 
+ * 11.
+ * add current DB name after C3 Dashboard - "" within header row --> done
+ *  SQL for that value: SELECT DB_NAME() --> done
  *
+ * 12. 
+ * add filter option to Validation Log and System Exception Log tables --> done
+ * can be accomplished with drop down boxes on top of the corresponding table, but look into potential better alternatives first --> done
+ * filter criteria:
+ *  want to be able to filter by second column to second to last column on both tables --> done
+ *  want to be able to filter by multiple columns at a time: ex. we filter by Document Name and it shows rows matching for that column, then we go to another filter and also filter by Property List Name --> done
+ *  to also show rows with matching Document Name AND Property List Name --> done
+ *  need to look into normal display for a multi column filter on a table on other sites --> done
+ *  make sure filtering is done by "like" so matches are found that are similar and not only exact --> done, indexOf == -1 used
+ *  additions to this user story: --> done
+ *      add a "clear filters" button that clears all current inputs in all textboxes to reset filtering --> done
+ *      combining most recent and historical versions of Validation Log endpoints/System exception log endpoints --> done
  *
  * potential addition(s):
  * keep final reload of tables after Run is done? --> ask if necessary/useful --> done
+ * might be slightly difficult to implement but possibly a drop down menu on the site that reads all of the DB names from SQL server --> not in scope
+ *  then user can select from these and path in GetDataConversionExePath function automatically changes and user is now running jobs in desired DB
  * 
  * 
  * Final:
- * clean up frontend and backend for PROD, for version 1.0
  * search for all "ConversionPZD" --> should ONLY live in appsettings.json
- * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them
+ * delete sample data from [ValidationLog] and [SystemExceptionLog] once we validate we can return data from them --> done
  * check over all SQL and verify it is proper formatting
- * 
+ * check over endpoint URLs and ensure they are accurate and make sense
+ * check use of @ConversionJobID and @JobID in SQL variables to ensure all are consistent
+ * check over use of ? NULL within records at top of file to ensure NULLS are handled properly 
+ *  note: left join causes more attributes to need ? even if they arent actually marked NULL in SQL server
+ * for frontend remove uneccesary CSS
+ * tab 2 tables have globals to prevent double SQL loads, check if tab 1 and 3 tables would also benefit from their own globals
+ * clean up two Conversion Job Summary endpoints JSON data to have names of columns before return type instead of in comments, similar to how other endpoints handle JSON
+ * clean up frontend and backend for PROD, for version 1.0
  */
 
-//START Conversion Control Center BACKEND
-/*
-Installations Needed:
-    ASP.NET Framework within Visual Studio
-    NuGet Package: Microsoft.Data.SqlClient
-*/
 
-
-CSS 2/10/26:
+CSS 4/22/26:
 
 <style>
-            /* ---------- Base / Page ---------- */
-            :root {
-                --bg: #f5f7fb;
-                --card: #ffffff;
-                --text: #1f2937;
-                --muted: #6b7280;
-                --border: #e5e7eb;
-                --border2: #dbe2ea;
-                --nav: #173a5b; /* dark blue bar */
-                --navActive: #2b6cb0; /* active tab/button */
-                --navHover: #1f4f7a;
-                --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 12px rgba(16,24,40,.08);
+    :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --border2: #dbe2ea;
+        --nav: #173a5b;
+        --navActive: #2b6cb0;
+        --navHover: #1f4f7a;
+        --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .08);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Mulish", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 13px;
+    }
+
+    #headerRow {
+        background: var(--card);
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+        #headerRow h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+    #tabs {
+        margin: 0 !important;
+        padding: 8px 12px;
+        background: var(--nav);
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+        display: flex;
+        gap: 8px;
+    }
+
+    .tabBtn {
+        border: none;
+        background: transparent;
+        color: rgba(255, 255, 255, .85);
+        padding: 7px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        transition: background .15s ease, color .15s ease, transform .05s ease;
+    }
+
+        .tabBtn:hover {
+            background: rgba(255, 255, 255, .10);
+            color: #fff;
+        }
+
+        .tabBtn:active {
+            transform: translateY(1px);
+        }
+
+        .tabBtn.active {
+            background: var(--navActive);
+            color: #fff;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, .12) inset;
+        }
+
+    .tabPanel {
+        display: none;
+        padding: 16px;
+    }
+
+        .tabPanel.active {
+            display: block;
+        }
+
+            .tabPanel.active > h2:first-of-type {
+                margin-top: 0;
             }
 
-            * {
-                box-sizing: border-box;
-            }
-
-            body {
-                margin: 0;
-                padding: 0;
-                background: var(--bg);
-                color: var(--text);
-                font-family: "Mulish","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-                font-size: 13px;
-            }
-
-            /* ---------- Header ---------- */
-            #headerRow {
-                background: var(--card);
-                padding: 14px 16px;
-                border-bottom: 1px solid var(--border);
-            }
-
-                #headerRow h1 {
-                    margin: 0;
-                    font-size: 20px;
-                    font-weight: 700;
-                }
-
-            /* ---------- Tabs Bar ---------- */
-            #tabs {
-                margin: 0 !important; /* override inline margin */
-                padding: 8px 12px;
-                background: var(--nav);
-                border-bottom: 1px solid rgba(255,255,255,.08);
-                display: flex;
-                gap: 8px;
-            }
-
-            .tabBtn {
-                border: none;
-                background: transparent;
-                color: rgba(255,255,255,.85);
-                padding: 7px 10px;
-                border-radius: 6px;
-                cursor: pointer;
-                font-weight: 600;
-                font-size: 12px;
-                transition: background .15s ease, color .15s ease, transform .05s ease;
-            }
-
-                .tabBtn:hover {
-                    background: rgba(255,255,255,.10);
-                    color: #fff;
-                }
-
-                .tabBtn:active {
-                    transform: translateY(1px);
-                }
-
-                .tabBtn.active {
-                    background: var(--navActive);
-                    color: #fff;
-                    box-shadow: 0 1px 0 rgba(0,0,0,.12) inset;
-                }
-
-            /* ---------- Panels / Layout ---------- */
-            .tabPanel {
-                display: none;
-                padding: 16px;
-            }
-
-                .tabPanel.active {
-                    display: block;
-                }
-
-                    .tabPanel.active > h2:first-of-type {
-                        margin-top: 0;
-                    }
-
-                .tabPanel.active {
-                    max-width: 1400px;
-                    margin: 14px auto 24px auto;
-                    background: var(--card);
-                    border: 1px solid var(--border);
-                    border-radius: 10px;
-                    box-shadow: var(--shadow);
-                }
-
-            /* Headings */
-            h2 {
-                margin: 0 0 12px 0;
-                font-size: 16px;
-                font-weight: 700;
-            }
-
-            /* ---------- Status Banner ---------- */
-            .status {
-                margin: 12px 0;
-                padding: 10px 12px;
-                background: #f8fafc;
-                border: 1px solid var(--border2);
-                border-radius: 8px;
-                color: var(--muted);
-            }
-
-                .status.error {
-                    color: #b00020;
-                    border-color: rgba(176,0,32,.25);
-                    background: rgba(176,0,32,.05);
-                }
-
-            /* ---------- Buttons (Run + future Refresh) ---------- */
-            #runBtn {
-                padding: 7px 12px;
-                border-radius: 7px;
-                border: 1px solid rgba(255,255,255,.18);
-                background: var(--navActive);
-                color: #fff;
-                font-weight: 700;
-                font-size: 12px;
-                cursor: pointer;
-                transition: filter .15s ease, transform .05s ease;
-            }
-
-                #runBtn:hover {
-                    filter: brightness(1.05);
-                }
-
-                #runBtn:active {
-                    transform: translateY(1px);
-                }
-
-                #runBtn:disabled {
-                    cursor: not-allowed;
-                    opacity: 0.6;
-                }
-
-            /* ---------- Checkbox row (Enable/Disable All + Run) ---------- */
-            #tab-config label {
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-                margin: 6px 0 10px 0;
-                user-select: none;
-            }
-
-            /* ---------- Tables ---------- */
-            table {
-                width: 100%;
-                border-collapse: separate;
-                border-spacing: 0;
-                background: #fff;
-                border: 1px solid var(--border);
-                border-radius: 10px;
-                overflow: hidden; /* keeps rounded corners clean */
-                margin-top: 10px;
-            }
-
-            thead th {
-                background: #f6f8fb;
-                color: #334155;
-                font-weight: 700;
-                font-size: 12px;
-                padding: 10px 10px;
-                border-bottom: 1px solid var(--border);
-                white-space: nowrap;
-            }
-
-            tbody td {
-                padding: 9px 10px;
-                border-bottom: 1px solid #eef2f7;
-                vertical-align: top;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                max-width: 260px;
-            }
-
-            tbody tr:last-child td {
-                border-bottom: none;
-            }
-
-            /* zebra + hover */
-            tbody tr:nth-child(even) td {
-                background: #fbfdff;
-            }
-
-            tbody tr:hover td {
-                background: #f3f7ff;
-            }
-
-            /* ---------- Right aligning values (keep your functionality) ---------- */
-            .num {
-                text-align: right;
-            }
-
-            /* ---------- Color coding statuses (keep your functionality) ---------- */
-            .status-completed {
-                background-color: #d4edda !important;
-            }
-
-            .status-running {
-                background-color: #fff3cd !important;
-            }
-
-            .status-failed {
-                background-color: #f8d7da !important;
-            }
-
-            /* Make the colored status cells look a bit nicer without changing colors */
-            .status-completed,
-            .status-running,
-            .status-failed {
-                border-radius: 6px;
-                font-weight: 700;
-            }
-
-            /* Keep Pending / anything else plain (no special class added) */
-
-            /* ---------- Small spacing polish ---------- */
-            #runState {
-                color: var(--muted);
-                font-size: 12px;
-            }
-
-            /* header row for tab 2: title left, refresh right */
-            .sectionHeader {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                margin-bottom: 10px;
-            }
-
-            /* refresh button styling */
-            #refreshBtn {
-                padding: 6px 12px;
-                border: 1px solid #cfd8e3;
-                background: #fff;
-                border-radius: 6px;
-                cursor: pointer;
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-                font-size: 13px;
-                line-height: 1;
-            }
-
-                #refreshBtn:hover {
-                    background: #f6f9fc;
-                }
-
-                #refreshBtn:disabled {
-                    cursor: not-allowed;
-                    opacity: 0.75;
-                }
-
-                /* spinner (hidden unless loading) */
-                #refreshBtn .spinner {
-                    width: 12px;
-                    height: 12px;
-                    border: 2px solid rgba(0,0,0,0.20);
-                    border-top-color: rgba(0,0,0,0.65);
-                    border-radius: 50%;
-                    display: none;
-                    animation: spin 0.8s linear infinite;
-                }
-
-                /* when loading: show spinner, keep label the same */
-                #refreshBtn.loading .spinner {
-                    display: inline-block;
-                }
-
-            @keyframes spin {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
+        .tabPanel.active {
+            display: block;
+            width: calc(100% - 32px);
+            margin: 14px 16px 24px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 16px;
+        }
 
 
+    h2 {
+        margin: 0 0 12px 0;
+        font-size: 20px;
+        font-weight: 700;
+    }
 
-            /*                OLD:
-    */ /* right aligning values */
-            /*.num {
-                        text-align: right;
-                    }*/
+    .status {
+        display: inline-block;
+        width: auto;
+        max-width: 100%;
+        margin: 0px 0;
+        padding: 5px 8px;
+        background: #f8fafc;
+        border: 1px solid var(--border2);
+        border-radius: 8px;
+        color: var(--muted);
+        white-space: nowrap;
+    }
 
-            /* color coding statuses */
-            /*.status-completed {
-                        background-color: #d4edda;
-                    }
-
-                    .status-running {
-                        background-color: #fff3cd;
-                    }
-
-                    .status-failed {
-                        background-color: #f8d7da;
-                    }*/
+        .status.error {
+            color: #b00020;
+            border-color: rgba(176, 0, 32, .25);
+            background: rgba(176, 0, 32, .05);
+        }
 
 
+    #runBtn {
+        padding: 7px 12px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, .18);
+        background: var(--navActive);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: filter .15s ease, transform .05s ease;
+    }
+
+        #runBtn:hover {
+            filter: brightness(1.05);
+        }
+
+        #runBtn:active {
+            transform: translateY(1px);
+        }
+
+        #runBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+    #tab-config label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0 10px 0;
+        user-select: none;
+    }
+
+    table {
+        width: auto;
+        table-layout: fixed;
+        max-width: 100%;
+        display: inline-table;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+
+    thead th {
+        background: #f6f8fb;
+        color: #334155;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 10px 10px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+    }
+
+    tbody td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #eef2f7;
+        vertical-align: top;
+        white-space: normal;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) td {
+        background: #fbfdff;
+    }
+
+    tbody tr:hover td {
+        background: #f3f7ff;
+    }
+
+    .num {
+        text-align: right;
+    }
+
+    .status-completed {
+        background-color: #d4edda !important;
+    }
+
+    .status-running {
+        background-color: #fff3cd !important;
+    }
+
+    .status-failed {
+        background-color: #f8d7da !important;
+    }
+
+    .status-completed,
+    .status-running,
+    .status-failed {
+        border-radius: 6px;
+        font-weight: 700;
+    }
+
+    #runState {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .sectionHeader {
+        display: flex;
+        align-items: center;
+        justify-content: left;
+        gap: 7px;
+    }
+
+    #refreshBtn {
+        padding: 7px 12px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, .18);
+        background: var(--navActive);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: filter .15s ease, transform .05s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        line-height: 1;
+    }
+
+        #refreshBtn:hover {
+            filter: brightness(1.05);
+        }
+
+        #refreshBtn:active {
+            transform: translateY(1px);
+        }
+
+        #refreshBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        #refreshBtn .spinner {
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: rgba(255, 255, 255, 0.95);
+            border-radius: 50%;
+            display: none;
+            animation: spin 0.8s linear infinite;
+        }
+
+        #refreshBtn.loading .spinner {
+            display: inline-block;
+        }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    #toggleAllLabel {
+        padding: 5.5px 8px;
+        margin: 0px 7px 5px 0px;
+        font-size: 14px;
+        border: 1px solid;
+        border-radius: 7px;
+        cursor: pointer;
+        transform: translateY(2px);
+    }
+
+        #toggleAllLabel:active {
+            transform: translateY(1px);
+        }
+
+        #toggleAllLabel:has(#toggleAll:disabled) {
+            cursor: not-allowed;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+    #toggleAll:disabled {
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    #resetJobBtn {
+        padding: 7px 12px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, .18);
+        background: var(--navActive);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: filter .15s ease, transform .05s ease;
+        margin-top: 50px;
+    }
+
+        #resetJobBtn:hover {
+            filter: brightness(1.05);
+        }
+
+        #resetJobBtn:active {
+            transform: translateY(1px);
+        }
+
+        #resetJobBtn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+    #summaryTableWrapper {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    #configStepsBody select {
+        width: 100%;
+        min-width: 120px;
+        padding: 4px 6px;
+        border: 1px solid var(--border2);
+        border-radius: 6px;
+        background: #fff;
+        font-size: 13px;
+    }
+
+        #configStepsBody select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+    #tenRecentBody a {
+        color: var(--navActive);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+        #tenRecentBody a:hover {
+            text-decoration: underline;
+        }
+
+    #resetValidationFiltersBtn,
+    #resetSystemExceptionFiltersBtn {
+        padding: 7px 12px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, .18);
+        background: var(--navActive);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: filter .15s ease, transform .05s ease;
+        margin-bottom: 8px;
+    }
+
+        #resetValidationFiltersBtn:hover,
+        #resetSystemExceptionFiltersBtn:hover {
+            filter: brightness(1.05);
+        }
+
+        #resetValidationFiltersBtn:active,
+        #resetSystemExceptionFiltersBtn:active {
+            transform: translateY(1px);
+        }
 </style>
