@@ -1421,6 +1421,21 @@
             return true; //show the row if it matched all active filters
         }
 
+        function debounce(fn, delayMs) {
+            var timer = null;
+
+            return function () {
+                var context = this;
+                var args = arguments;
+
+                window.clearTimeout(timer);
+
+                timer = window.setTimeout(function () {
+                    fn.apply(context, args);
+                }, delayMs || 200);
+            };
+        }
+
         //function that builds the filter input boxes in the filter row for the Validation Log table
         function buildValidationFilters() {
 
@@ -1453,11 +1468,18 @@
                     input.style.width = "95%";
 
                     //re render the table as the user inputs into the textboxes to progressively apply the filter
+                    //(function (key) {
+                    //    input.oninput = function () {
+                    //        validationFilters[key] = this.value;
+                    //        renderValidationTable();
+                    //    };
+                    //})(keys[i]);
+
                     (function (key) {
-                        input.oninput = function () {
+                        input.oninput = debounce(function () {
                             validationFilters[key] = this.value;
                             renderValidationTable();
-                        };
+                        }, 200);
                     })(keys[i]);
 
                     th.appendChild(input); //add the textbox to the current filter cell
@@ -1585,11 +1607,18 @@
                     input.style.width = "95%";
 
                     //re render the table as the user inputs into the textboxes to progressively apply the filter
+                    //(function (key) {
+                    //    input.oninput = function () {
+                    //        systemExceptionFilters[key] = this.value;
+                    //        renderSystemExceptionTable();
+                    //    };
+                    //})(keys[i]);
+
                     (function (key) {
-                        input.oninput = function () {
+                        input.oninput = debounce(function () {
                             systemExceptionFilters[key] = this.value;
                             renderSystemExceptionTable();
-                        };
+                        }, 200);
                     })(keys[i]);
 
                     th.appendChild(input); //add the textbox to the current filter cell
@@ -1664,7 +1693,6 @@
                         loadJobSummaryById(currentJobId);
                         loadJobStepsDetailsById(currentJobId);
                         loadValidationLog(currentJobId);
-                        //loadSystemExceptionLogById(currentJobId);
                         loadSystemExceptionLog(currentJobId);
                     };
                     tdJobId.appendChild(link);
