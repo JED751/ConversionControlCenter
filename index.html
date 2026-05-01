@@ -17,7 +17,6 @@
             --border2: #dbe2ea;
             --nav: #173a5b;
             --navActive: #2b6cb0;
-            --navHover: #1f4f7a;
             --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .08);
         }
 
@@ -87,13 +86,9 @@
             padding: 16px;
         }
 
-            .tabPanel.active {
-                display: block;
+            .tabPanel.active > h2:first-of-type {
+                margin-top: 0;
             }
-
-                .tabPanel.active > h2:first-of-type {
-                    margin-top: 0;
-                }
 
             .tabPanel.active {
                 display: block;
@@ -412,7 +407,7 @@
     </div>
 
     <!--web page tab buttons-->
-    <div id="tabs" style="margin:12px 0;">
+    <div id="tabs">
         <button class="tabBtn active" data-tab="tab-config">Config</button>
         <button class="tabBtn" data-tab="tab-summary">Conversion Job Summary</button>
         <button class="tabBtn" data-tab="tab-history">Job History (Last 10)</button>
@@ -547,7 +542,7 @@
                     <th>Error Severity</th>
                     <th>Log Date</th>
                 </tr>
-                <!--Filterting row-->
+                <!--Filtering row-->
                 <tr id="validationFilterRow"></tr>
             </thead>
             <tbody id="validationLogBody"></tbody>
@@ -578,7 +573,7 @@
                     <th>Stack Trace</th>
                     <th>Log Date</th>
                 </tr>
-                <!--Filterting row-->
+                <!--Filtering row-->
                 <tr id="systemExceptionFilterRow"></tr>
             </thead>
             <tbody id="systemExceptionLogBody"></tbody>
@@ -756,8 +751,6 @@
                 loadConfigSteps();
             } else if (tabId === "tab-summary") {
                 //no longer needed due to implementation of Refresh button, user now controls refresh of table information on this tab
-                //loadJobSummary();
-                //loadJobStepsDetails();
             } else if (tabId === "tab-history") {
                 loadTenRecent();
             }
@@ -1210,16 +1203,23 @@
             notice.style.display = "none";
         }
 
-        //Conversion Job Summary Table
-        function loadJobSummary() {
+        //function to retrieve, load and display the data within the Conversion Job Summary Table
+        function loadJobSummary(jobId) {
 
             //checks for SQL requests
             if (jobSummaryLoading) return;
             jobSummaryLoading = true;
 
+            //building URL for backend
+            var url = "/api/job/summary";
+            if (jobId) { //if job id is specified then it is historical
+                url += "?jobId=" + encodeURIComponent(jobId); //add to URL
+            }
+
             //GET function to call backend endpoint to get the Conversion Job Summary Table rows
-            httpRequest("GET", "/api/job/summary", null, function (text) {
+            httpRequest("GET", url, null, function (text) {
                 var row = JSON.parse(text); //parsing returned JSON
+
                 //clearing existing rows
                 var tbody = document.getElementById("jobSummaryBody");
                 tbody.innerHTML = "";
@@ -1244,7 +1244,14 @@
                 tbody.appendChild(tr);
 
                 jobSummaryLoading = false; //end of SQL retrieval
-                updateResetJobButton(row); //update information for Reset Job button
+
+                //update information for Reset Job button
+                if (jobId) {
+                    updateResetJobButton(null); //historical view should not expose Reset Job button
+                } else {
+                    updateResetJobButton(row);
+                }
+
             }, function (code, resp) {
                 jobSummaryLoading = false; //end of SQL retrieval
                 updateResetJobButton(null);
@@ -1289,16 +1296,23 @@
             btn.disabled = uiLocked;
         }
 
-        //Conversion Job Steps Table
-        function loadJobStepsDetails() {
+        //function to retrieve, load and display the data within the Conversion Job Steps Table
+        function loadJobStepsDetails(jobId) {
 
             //checks for SQL requests
             if (jobStepsLoading) return;
             jobStepsLoading = true;
 
+            //building URL for backend
+            var url = "/api/job/steps";
+            if (jobId) { //if job id is specified then it is historical
+                url += "?jobId=" + encodeURIComponent(jobId); //add to URL
+            }
+
             //GET function to call backend endpoint to get the Conversion Job Steps Table rows
-            httpRequest("GET", "/api/job/steps", null, function (textSql) {
+            httpRequest("GET", url, null, function (textSql) {
                 var data = JSON.parse(textSql); //parsing returned JSON
+
                 //clearing existing rows
                 var tbody = document.getElementById("jobStepsDetailsBody");
                 tbody.innerHTML = "";
@@ -1421,6 +1435,7 @@
             return true; //show the row if it matched all active filters
         }
 
+        //function to add a delay for user input for filtering in validation/system exception log
         function debounce(fn, delayMs) {
             var timer = null;
 
@@ -1430,6 +1445,7 @@
 
                 window.clearTimeout(timer);
 
+                //reset the timer as the user types to actually only start it once they are done typing
                 timer = window.setTimeout(function () {
                     fn.apply(context, args);
                 }, delayMs || 200);
@@ -1468,15 +1484,8 @@
                     input.style.width = "95%";
 
                     //re render the table as the user inputs into the textboxes to progressively apply the filter
-                    //(function (key) {
-                    //    input.oninput = function () {
-                    //        validationFilters[key] = this.value;
-                    //        renderValidationTable();
-                    //    };
-                    //})(keys[i]);
-
                     (function (key) {
-                        input.oninput = debounce(function () {
+                        input.oninput = debounce(function () { //debounce to make longer tables filter more smoothly
                             validationFilters[key] = this.value;
                             renderValidationTable();
                         }, 200);
@@ -1607,15 +1616,8 @@
                     input.style.width = "95%";
 
                     //re render the table as the user inputs into the textboxes to progressively apply the filter
-                    //(function (key) {
-                    //    input.oninput = function () {
-                    //        systemExceptionFilters[key] = this.value;
-                    //        renderSystemExceptionTable();
-                    //    };
-                    //})(keys[i]);
-
                     (function (key) {
-                        input.oninput = debounce(function () {
+                        input.oninput = debounce(function () { //debounce to make longer tables filter more smoothly
                             systemExceptionFilters[key] = this.value;
                             renderSystemExceptionTable();
                         }, 200);
@@ -1690,8 +1692,8 @@
                         showHistoricalViewNotice(currentJobId); //show historical view indicator
 
                         //load information for job ID that was clicked on
-                        loadJobSummaryById(currentJobId);
-                        loadJobStepsDetailsById(currentJobId);
+                        loadJobSummary(currentJobId);
+                        loadJobStepsDetails(currentJobId);
                         loadValidationLog(currentJobId);
                         loadSystemExceptionLog(currentJobId);
                     };
@@ -1711,98 +1713,6 @@
                 }
             }, function (code, resp) {
                 setStatus("ERROR loading ten recent (" + code + "): " + resp, true); //error check
-            });
-        }
-
-        //Conversion Job Summary Table (historical version)
-        function loadJobSummaryById(jobId) {
-
-            //checks for SQL requests
-            if (jobSummaryLoading) return;
-            jobSummaryLoading = true;
-
-            //GET function to call backend endpoint to get the Conversion Job Summary Table rows for a specific job ID
-            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/summary", null, function (text) {
-                var row = JSON.parse(text); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("jobSummaryBody");
-                tbody.innerHTML = "";
-
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
-
-                //creating table rows
-                var tr = document.createElement("tr");
-                tr.appendChild(td(row.conversionJobId));
-                tr.appendChild(tdStatus(row.status));
-                tr.appendChild(td(row.duration));
-                tr.appendChild(td(row.startDateTime));
-                tr.appendChild(td(row.endDateTime));
-                tr.appendChild(td(row.executedBy));
-                tr.appendChild(tdNum(row.exceptionErrorCount));
-                tr.appendChild(tdNum(row.validationErrorCount));
-
-                tbody.appendChild(tr);
-
-                jobSummaryLoading = false; //end of SQL retrieval
-
-                updateResetJobButton(null); //historical view should not expose Reset Job button
-            }, function (code, resp) {
-                jobSummaryLoading = false; //end of SQL retrieval
-                updateResetJobButton(null);
-                setStatus("ERROR loading job summary (" + code + "): " + resp, true); //error check
-            });
-        }
-
-        //Conversion Job Steps Table (historical version)
-        function loadJobStepsDetailsById(jobId) {
-
-            //checks for SQL requests
-            if (jobStepsLoading) return;
-            jobStepsLoading = true;
-
-            //GET function to call backend endpoint to get the Conversion Job Steps Table rows for a specific job ID
-            httpRequest("GET", "/api/job/" + encodeURIComponent(jobId) + "/steps", null, function (textSql) {
-                var data = JSON.parse(textSql); //parsing returned JSON
-                //clearing existing rows
-                var tbody = document.getElementById("jobStepsDetailsBody");
-                tbody.innerHTML = "";
-
-                function td(v) { //creating table data
-                    var cell = document.createElement("td");
-                    cell.appendChild(document.createTextNode(v == null ? "" : v));
-                    return cell;
-                }
-
-                //rendering all rows
-                for (var i = 0; i < (data.steps || []).length; i++) {
-                    var row = data.steps[i];
-                    var tr = document.createElement("tr");
-
-                    tr.appendChild(td(row.stepNumber));
-                    tr.appendChild(td(row.stepName));
-                    tr.appendChild(td(row.documentName));
-                    tr.appendChild(tdStatus(row.status)); //including "Pending" status
-                    tr.appendChild(td(row.duration));
-                    tr.appendChild(td(row.startDateTime));
-                    tr.appendChild(td(row.endDateTime));
-                    tr.appendChild(tdNum(row.sourceRecordCount));
-                    tr.appendChild(tdNum(row.documentRecordCount));
-                    tr.appendChild(tdNum(row.workflowRecordCount));
-                    tr.appendChild(tdNum(row.finalRecordCount));
-                    tr.appendChild(tdNum(row.exceptionErrorCount));
-                    tr.appendChild(tdNum(row.validationErrorCount));
-
-                    tbody.appendChild(tr);
-                }
-
-                jobStepsLoading = false; //end of SQL retrieval
-            }, function (code, resp) {
-                jobStepsLoading = false; //end of SQL retrieval
-                setStatus("ERROR loading SQL job steps (" + code + "): " + resp, true); //error check
             });
         }
 
