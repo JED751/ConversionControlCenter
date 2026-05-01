@@ -143,8 +143,6 @@ public class Program
         //GET endpoint to test SQL connection, also used to fetch the DB name and display it on the site
         app.MapGet("/api/sql/test", () =>
         {
-            var connStr = builder.Configuration.GetConnectionString("ConversionDB");
-
             //connect to DB
             using var conn = new SqlConnection(connStr);
             conn.Open();
@@ -616,15 +614,10 @@ public class Program
             }
             else //it is the most recent job id
             {
-                //TEMPORARY hardcoded sample job ID for testing
-                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786"); //temp normal code
-                //resolvedJobId = Guid.Parse("2C71D1A8-176B-4109-90A1-D1DBE239E1D2"); //temp code for stress testing
-
-
-                //lock (_runLock) //use job ID of latest job
-                //{
-                //    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-                //}
+                lock (_runLock) //use job ID of latest job
+                {
+                    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+                }
             }
 
             //connect to DB
@@ -683,15 +676,10 @@ public class Program
             }
             else //it is the most recent job id
             {
-                //TEMPORARY hardcoded sample job ID for testing
-                resolvedJobId = Guid.Parse("0029AD63-6B71-4BA0-B5BC-65028C4D9786"); //temp normal code
-                //resolvedJobId = Guid.Parse("6F256F11-3EDA-409A-A832-20FF67F97B65"); //temp code for stress testing
-
-
-                //lock (_runLock) //use job ID of latest job
-                //{
-                //    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
-                //}
+                lock (_runLock) //use job ID of latest job
+                {
+                    resolvedJobId = _currentRunJobId ?? GetLatestConversionJobId(connStr);
+                }
             }
 
             //connect to DB
