@@ -73,13 +73,13 @@ Example:
 
 ```csharp
 #if DEBUG
-    return @"C:\C3\DB_NAME\DataConversion\Debug\net8.0\CED.DataConversion.exe";
+    return @"C:\C3\DB_SUFFIX\DataConversion\Debug\net8.0\CED.DataConversion.exe";
 #elif RELEASE
-    return @"C:\C3\DB_NAME\DataConversion\Release\net8.0\CED.DataConversion.exe";
+    return @"C:\C3\DB_SUFFIX\DataConversion\Release\net8.0\CED.DataConversion.exe";
 #endif
 ```
 
-In this example, `DB_NAME` should be replaced with the appropriate conversion database/project folder name.
+In this example, `DB_SUFFIX` should be replaced with the appropriate conversion database/project folder name.
 Update these paths as needed for the local machine or deployment environment.
 
 ## Usage
@@ -201,6 +201,7 @@ The Reset Filters button on each log table clears all filter inputs and shows al
 - The UI locks while a conversion job is running to prevent step changes during execution.
 - The latest job is loaded by default unless a specific historical job ID is selected.
 - Validation and system exception log filters reset when a new job is loaded.
+- Browser refesh keeps context of current tab being viewed.
 
 ## Usage Checklist
 
@@ -218,4 +219,8 @@ For any suggestions or questions, please email mitchell.lipnitsky@collierseng.co
 
 ## License
 
-Colliers Engineering & Design © Mitchell Lipnitsky
+© 2026 Colliers Engineering & Design. All rights reserved.
+
+Developed for Colliers Engineering & Design.
+
+Primary Developer: Mitchell Lipnitsky
